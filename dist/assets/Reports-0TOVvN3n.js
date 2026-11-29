@@ -1,0 +1,1 @@
+import{j as o,K as r}from"./index-CjvTAoJg.js";import{C as t}from"./ComingSoon-BMjLR6iA.js";function n(){return o.jsx(t,{icon:r,title:"Reports",description:"Your daily and monthly performance reports."})}export{n as default};

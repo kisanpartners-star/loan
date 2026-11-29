@@ -6,4 +6,5 @@ const controller = require('../controllers/dsaApplicationController');
 
 router.get('/', validate(list, 'query'), controller.list);
 router.patch('/:id', validate(validator.action), controller.review);
+router.patch('/:id/status', validate(validator.accountStatus), controller.setAccountStatus);
 module.exports = router;

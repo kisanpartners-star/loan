@@ -51,12 +51,15 @@ exports.list = asyncHandler(async (req, res) => {
   const { page, limit, skip, sort } = paginate(req.query, ['createdAt', 'name', 'email', 'status'], 'createdAt');
   const query = { ...(req.query.status ? { status: req.query.status } : {}) };
   const [items, total] = await Promise.all([
-    DsaApplication.find(query).select('+privateDetails').sort(sort).skip(skip).limit(limit).lean(),
+    DsaApplication.find(query).select('+privateDetails').populate('companyId', 'name').sort(sort).skip(skip).limit(limit).lean(),
     DsaApplication.countDocuments(query),
   ]);
+  const dsas = await Dsa.find({ userId: { $in: items.map((item) => item.userId) }, deletedAt: null }).select('userId status').lean();
+  const statusByUser = new Map(dsas.map((dsa) => [String(dsa.userId), dsa.status]));
   const data = items.map(({ privateDetails, ...application }) => ({
     ...application,
-    privateDetails: decryptDsaPrivateDetails(privateDetails),
+    privateDetails: application.status === 'pending' ? decryptDsaPrivateDetails(privateDetails) : null,
+    accountStatus: statusByUser.get(String(application.userId)) || null,
   }));
   res.json({ success: true, data: { items: data, total, page, limit, pages: Math.ceil(total / limit) } });
 });
@@ -129,4 +132,29 @@ exports.review = asyncHandler(async (req, res) => {
   }
   await audit(req, { action: 'APPROVE', entity: 'dsa_application', entityId: application._id, meta: { name: application.name, dsaId, company: company.name }, user, companyId: company._id });
   res.json({ success: true, message: `DSA approved. Login code: ${dsaId}`, data: { dsaId, company: company.name } });
+});
+
+exports.setAccountStatus = asyncHandler(async (req, res) => {
+  const application = await DsaApplication.findOne({ _id: req.params.id, status: 'approved' });
+  if (!application) throw new ApiError(404, 'Verified DSA account not found');
+  const dsa = await Dsa.findOne({ userId: application.userId, deletedAt: null });
+  if (!dsa) throw new ApiError(409, 'Verified DSA profile is unavailable');
+
+  const status = req.body.action === 'enable' ? 'active' : 'disabled';
+  dsa.status = status;
+  const user = await User.findById(application.userId);
+  if (!user) throw new ApiError(409, 'DSA login account is unavailable');
+  user.status = status;
+  if (status !== 'active') user.refreshTokens = [];
+  await Promise.all([dsa.save(), user.save()]);
+
+  await audit(req, {
+    action: 'STATUS_CHANGE',
+    entity: 'dsa_application',
+    entityId: application._id,
+    meta: { change: req.body.action, name: application.name, dsaId: application.dsaId },
+    user,
+    companyId: application.companyId,
+  });
+  res.json({ success: true, message: `DSA account ${status === 'active' ? 'enabled' : 'disabled'}` });
 });

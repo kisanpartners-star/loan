@@ -13,6 +13,7 @@ router.use('/companies', require('./companyRoutes'));
 router.use('/employees', require('./bossEmployeeRoutes'));
 router.use('/bank-registrations', require('./bossBankRegistrationRoutes'));
 router.use('/loan-types', require('./loanTypeRoutes'));
+router.use('/policy-banks', require('./policyBankRoutes'));
 router.use('/policies', require('./policyRoutes'));
 router.use('/settings', require('./settingRoutes'));
 router.use('/audit-logs', require('./auditRoutes'));

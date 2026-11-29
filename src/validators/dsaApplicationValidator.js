@@ -19,3 +19,7 @@ exports.action = Joi.object({
   action: Joi.string().valid('approve', 'reject').required(),
   companyId: Joi.when('action', { is: 'approve', then: Joi.string().hex().length(24).required(), otherwise: Joi.forbidden() }),
 });
+
+exports.accountStatus = Joi.object({
+  action: Joi.string().valid('enable', 'disable').required(),
+});
