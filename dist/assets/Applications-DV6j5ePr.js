@@ -1,1 +1,0 @@
-import{j as i,am as o}from"./index-CKuSNFB7.js";import{C as t}from"./ComingSoon-Dm325lRP.js";function r(){return i.jsx(t,{icon:o,title:"Applications",description:"Track every application you have sourced."})}export{r as default};

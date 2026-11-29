@@ -1,1 +1,0 @@
-import{j as a,ap as o}from"./index-CKuSNFB7.js";import{C as s}from"./ComingSoon-Dm325lRP.js";function i(){return a.jsx(s,{icon:o,title:"Broadcast, Mails & Campaigns",description:"Compose email broadcasts and campaigns to companies, banks, DSAs and connectors."})}export{i as default};

@@ -1,1 +1,0 @@
-import{j as o,H as t}from"./index-CKuSNFB7.js";import{C as s}from"./ComingSoon-Dm325lRP.js";function a(){return o.jsx(s,{icon:t,title:"Leads",description:"Leads assigned to you for your loan type."})}export{a as default};
