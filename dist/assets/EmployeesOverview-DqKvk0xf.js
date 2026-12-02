@@ -1,1 +1,0 @@
-import{j as e,G as o}from"./index-cYza3Oih.js";import{C as r}from"./ComingSoon-CekPSZx1.js";function n(){return e.jsx(r,{icon:o,title:"Employees Overview",description:"See every bank employee across your network in one place."})}export{n as default};

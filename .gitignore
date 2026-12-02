@@ -1,0 +1,8 @@
+node_modules
+.env
+web.config
+logs
+uploads/*
+!uploads/.gitkeep
+dist
+build

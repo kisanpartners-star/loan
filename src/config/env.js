@@ -1,12 +1,15 @@
 const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '..', '..', '.env') });
-['MONGO_URI', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'].forEach((k) => {
+require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env') });
+['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'].forEach((k) => {
   if (!process.env[k]) { console.error(`Missing env var ${k}`); process.exit(1); }
 });
+if (!process.env.MONGODB_URI && !process.env.MONGO_URI) {
+  console.error('Missing env var MONGODB_URI (or MONGO_URI)');
+  process.exit(1);
+}
 module.exports = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: Number(process.env.PORT) || 5000,
-  mongoUri: process.env.MONGO_URI,
+  mongoUri: process.env.MONGODB_URI || process.env.MONGO_URI,
   clientUrls: (process.env.CLIENT_URLS || 'http://localhost:5173').split(',').map((s) => s.trim()),
   accessSecret: process.env.JWT_ACCESS_SECRET,
   refreshSecret: process.env.JWT_REFRESH_SECRET,

@@ -1,1 +1,0 @@
-import{j as t}from"./index-cYza3Oih.js";import{S as i}from"./SubmittedApplicationsPage-BQBnzlfw.js";import"./PageHeader-Bst_dFgy.js";import"./submittedApplicationsApi-C2edm4dv.js";function e(){return t.jsx(i,{endpoint:"/sales-manager/submitted-applications"})}export{e as default};
