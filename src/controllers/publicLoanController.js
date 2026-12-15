@@ -6,15 +6,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const PublicLoanApplication = require('../models/PublicLoanApplication');
 const { flows, getFlowForLoanType } = require('../loanFormConfig');
-
-const sanitizeValue = (value) => {
-  if (Array.isArray(value)) return value.map((item) => sanitizeValue(item));
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).filter(([k, v]) => v !== undefined).map(([k, v]) => [k, sanitizeValue(v)]));
-  }
-  if (typeof value === 'string') return value.trim();
-  return value;
-};
+const { sanitizeValue, validateAgainstConfig } = require('../utils/loanForm');
 
 const readConfigForType = (loanType) => {
   const flow = getFlowForLoanType(loanType);
@@ -43,68 +35,6 @@ const requireApplicationAccess = async (req, res, next) => {
   }
   req.application = app;
   next();
-};
-
-const collectConfigs = (flow) => {
-  const allFields = [];
-  (flows[flow]?.steps || []).forEach((step) => {
-    step.sections?.forEach((section) => {
-      section.fields?.forEach((field) => {
-        allFields.push(field);
-      });
-    });
-  });
-  return allFields;
-};
-
-const valueMatches = (value, expected) => {
-  if (expected === undefined || expected === null) return true;
-  if (typeof expected === 'object' && expected.field) {
-    return value === expected.equals;
-  }
-  return value === expected;
-};
-
-const fieldVisible = (field, formData) => {
-  if (!field.showIf) return true;
-  const target = field.showIf.field;
-  if (!target) return true;
-  const actual = formData?.[target];
-  return valueMatches(actual, field.showIf.equals);
-};
-
-const validateSingleField = (field, value) => {
-  if (field.type === 'checkbox' || field.type === 'multi-checkbox') {
-    return true;
-  }
-  if (value === undefined || value === null || value === '') {
-    return !field.required;
-  }
-  if (field.validation?.pattern) {
-    const regex = new RegExp(field.validation.pattern, 'i');
-    return regex.test(String(value));
-  }
-  if (field.validation?.min !== undefined && Number(value) < field.validation.min) return false;
-  if (field.validation?.max !== undefined && Number(value) > field.validation.max) return false;
-  if (field.type === 'number' && Number.isNaN(Number(value))) return false;
-  return true;
-};
-
-const validateAgainstConfig = (flow, formData) => {
-  const errors = [];
-  const fields = collectConfigs(flow);
-  fields.forEach((field) => {
-    if (!fieldVisible(field, formData)) return;
-    const value = formData[field.name];
-    if (field.required && !fieldVisible(field, formData)) return;
-    if (field.required && !validateSingleField(field, value)) {
-      errors.push({ field: field.name, message: `${field.label || field.name} is required` });
-    }
-    if (value !== undefined && value !== null && value !== '' && !validateSingleField(field, value)) {
-      errors.push({ field: field.name, message: `${field.label || field.name} is invalid` });
-    }
-  });
-  return errors;
 };
 
 const buildBaseUploadDir = (applicationId) => path.join(__dirname, '..', '..', 'uploads', 'public-loans', String(applicationId));
@@ -186,7 +116,7 @@ exports.updateStep = asyncHandler(async (req, res) => {
   }, {});
   const cfg = flows[flow];
   if (!cfg) throw new ApiError(400, 'Invalid loan flow');
-  const validationErrors = validateAgainstConfig(flow, { ...app.formData, ...cleaned });
+  const validationErrors = validateAgainstConfig(flow, { ...app.formData, ...cleaned }, app.documents);
   if (validationErrors.length) {
     return res.status(400).json({ success: false, message: validationErrors[0].message, details: validationErrors });
   }
@@ -238,7 +168,7 @@ exports.deleteDocument = asyncHandler(async (req, res) => {
 exports.submit = asyncHandler(async (req, res) => {
   const app = req.application;
   const flow = app.flow || getFlowForLoanType(app.loanType);
-  const validationErrors = validateAgainstConfig(flow, app.formData || {});
+  const validationErrors = validateAgainstConfig(flow, app.formData || {}, app.documents);
   if (validationErrors.length) {
     return res.status(400).json({ success: false, message: validationErrors[0].message, details: validationErrors });
   }

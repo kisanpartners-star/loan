@@ -1,6 +1,7 @@
 
 const path = require('path');
 const express = require('express');
+const mongoose = require('mongoose');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -8,12 +9,13 @@ const cookieParser = require('cookie-parser');
 
 const env = require('./config/env');
 const sanitize = require('./middleware/sanitize');
-const { apiLimiter } = require('./middleware/rateLimit');
+const { apiLimiter, normalizeRequestIp } = require('./middleware/rateLimit');
 const { notFound, errorHandler } = require('./middleware/error');
 
 const app = express();
 
 app.set('trust proxy', 1);
+app.use(normalizeRequestIp);
 
 app.use(
   helmet({
@@ -25,7 +27,13 @@ app.use(
 
 // Serve the same-origin frontend build before CORS checks, which are only
 // needed for cross-origin API and upload requests.
-const frontendDist = path.join(__dirname, '..', 'dist');
+const frontendDist = path.join(
+  __dirname,
+  '..',
+  '..',
+  'frontend',
+  'dist'
+);
 app.use(express.static(frontendDist));
 
 app.use((req, res, next) => {
@@ -65,11 +73,24 @@ app.use(
 );
 
 // API
-app.use('/api', apiLimiter, require('./routes'));
+app.use(
+  '/api',
+  apiLimiter,
+  (req, res, next) => {
+    if (req.path === '/health' || mongoose.connection.readyState === 1) return next();
+    return res.status(503).json({ success: false, message: 'Database temporarily unavailable' });
+  },
+  require('./routes')
+);
 
 // Frontend routes
-app.get(/^(?!\/api).*/, (req, res) => {
-  res.sendFile(path.join(frontendDist, 'index.html'));
+app.get(/^(?!\/api).*/, (req, res, next) => {
+  if (path.extname(req.path) || req.path.startsWith('/assets/') || req.path.startsWith('/uploads/')) {
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  res.sendFile(path.join(frontendDist, 'index.html'), (error) => {
+    if (error) next(error);
+  });
 });
 
 // 404

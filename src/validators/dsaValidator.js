@@ -7,7 +7,7 @@ const fields = {
   phone: phone.allow('', null),
   branch: Joi.string().trim().min(2).max(120).required(),
   loanTypeIds: Joi.array().items(objectId).min(1).unique().required().messages({ 'array.min': 'Select at least one loan type' }),
-  bankIds: Joi.array().items(objectId).min(1).unique().required().messages({ 'array.min': 'Select at least one bank' }),
+  bankIds: Joi.array().items(objectId).unique().required(),
 };
 exports.create = Joi.object({ ...fields, password, confirmPassword: Joi.any().valid(Joi.ref('password')).required().messages({ 'any.only': 'Passwords do not match' }) });
 exports.update = Joi.object({

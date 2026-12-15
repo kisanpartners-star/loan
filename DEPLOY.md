@@ -23,3 +23,5 @@ Alternatively, create a zip archive of `node_modules`, upload that single file, 
 2. In **Node.js App**, set the startup file to `src\server.js` (with the backend folder as the application root).
 3. Configure `PORT` as supplied by the panel, `NODE_ENV=production`, `MONGODB_URI` or `MONGO_URI`, and the required JWT secrets.
 4. Stop the site, then start it again.
+
+The server binds to the panel-provided `PORT` immediately so IIS can serve the frontend while MongoDB connects. Database-backed API requests return `503` until MongoDB is ready; the server retries failed initial connections and logs the outcome. Keep the hosting-generated `web.config` and confirm it passes `%HTTP_PLATFORM_PORT%` as `PORT`.
