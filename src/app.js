@@ -27,26 +27,7 @@ app.use(
 
 // Serve the same-origin frontend build before CORS checks, which are only
 // needed for cross-origin API and upload requests.
-const frontendDist = path.join(
-  __dirname,
-  '..',
-  '..',
-  'frontend',
-  'dist'
-);
-const fs = require('fs');
-
-console.log('========== WAYTOLOAN DIAGNOSTICS ==========');
-console.log('Current directory:', process.cwd());
-console.log('Backend directory:', __dirname);
-console.log('Frontend directory:', frontendDist);
-console.log('Frontend folder exists:', fs.existsSync(frontendDist));
-console.log(
-  'Index.html exists:',
-  fs.existsSync(path.join(frontendDist, 'index.html'))
-);
-console.log('===========================================');
-
+const frontendDist = path.join(__dirname, '..', 'dist');
 app.use(express.static(frontendDist));
 
 app.use((req, res, next) => {
