@@ -34,6 +34,19 @@ const frontendDist = path.join(
   'frontend',
   'dist'
 );
+const fs = require('fs');
+
+console.log('========== WAYTOLOAN DIAGNOSTICS ==========');
+console.log('Current directory:', process.cwd());
+console.log('Backend directory:', __dirname);
+console.log('Frontend directory:', frontendDist);
+console.log('Frontend folder exists:', fs.existsSync(frontendDist));
+console.log(
+  'Index.html exists:',
+  fs.existsSync(path.join(frontendDist, 'index.html'))
+);
+console.log('===========================================');
+
 app.use(express.static(frontendDist));
 
 app.use((req, res, next) => {
