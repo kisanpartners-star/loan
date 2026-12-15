@@ -1,0 +1,1 @@
+import{j as r}from"./index-dXAYNhOK.js";import{C as o}from"./ChangePasswordForm-BAhB5h0T.js";import"./PageHeader-xSBYnRrL.js";import"./Card-BPUtfgrE.js";function e(){return r.jsx(o,{})}export{e as default};

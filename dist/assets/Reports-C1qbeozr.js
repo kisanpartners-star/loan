@@ -1,0 +1,1 @@
+import{j as r,J as o}from"./index-dXAYNhOK.js";import{C as t}from"./ComingSoon-XOayAd5a.js";function s(){return r.jsx(t,{icon:o,title:"Reports",description:"Disbursement, rejection and turnaround reports for your bank."})}export{s as default};
