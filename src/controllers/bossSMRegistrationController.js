@@ -1,5 +1,5 @@
-const Bank = require('../models/Bank');
 const LoanType = require('../models/LoanType');
+const PolicyBank = require('../models/PolicyBank');
 const SMRegistration = require('../models/SMRegistration');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -14,9 +14,9 @@ const findRegistration = async (id) => {
 };
 
 async function validateReferences(values) {
-  if (values.bankId) {
-    const bank = await Bank.exists({ _id: values.bankId, status: 'active', deletedAt: null });
-    if (!bank) throw new ApiError(422, 'Select an active bank');
+  if (values.policyBankId) {
+    const bank = await PolicyBank.exists({ _id: values.policyBankId, deletedAt: null });
+    if (!bank) throw new ApiError(422, 'Select a bank from Policies');
   }
   if (values.loanTypeId) {
     const loanType = await LoanType.exists({ _id: values.loanTypeId, status: 'published', deletedAt: null });
@@ -26,7 +26,7 @@ async function validateReferences(values) {
 
 exports.options = asyncHandler(async (req, res) => {
   const [banks, loanTypes] = await Promise.all([
-    Bank.find({ status: 'active', deletedAt: null }).select('bankName').sort({ bankName: 1 }).lean(),
+    PolicyBank.find({ deletedAt: null }).select('bankName code').sort({ bankName: 1 }).lean(),
     LoanType.find({ status: 'published', deletedAt: null }).select('name').sort({ name: 1 }).lean(),
   ]);
   res.json({ success: true, data: { banks, loanTypes } });
@@ -48,7 +48,7 @@ exports.list = asyncHandler(async (req, res) => {
     ];
   }
   const [items, total] = await Promise.all([
-    SMRegistration.find(query).populate('bankId', 'bankName').populate('loanTypeId', 'name').sort(sort).skip(skip).limit(limit).lean(),
+    SMRegistration.find(query).populate('bankId', 'bankName').populate('policyBankId', 'bankName code').populate('loanTypeId', 'name').sort(sort).skip(skip).limit(limit).lean(),
     SMRegistration.countDocuments(query),
   ]);
   res.json({ success: true, data: { items, total, page, limit, pages: Math.ceil(total / limit) } });

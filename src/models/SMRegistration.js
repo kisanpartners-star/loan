@@ -10,6 +10,7 @@ const manager = new mongoose.Schema({
 
 const schema = new mongoose.Schema({
   bankId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bank', default: null, index: true },
+  policyBankId: { type: mongoose.Schema.Types.ObjectId, ref: 'PolicyBank', default: null, index: true },
   loanTypeId: { type: mongoose.Schema.Types.ObjectId, ref: 'LoanType', default: null, index: true },
   managers: { type: [manager], default: [] },
   status: { type: String, enum: ['draft', 'active', 'blocked'], default: 'draft', index: true },

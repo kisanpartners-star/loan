@@ -17,13 +17,13 @@ const completeManager = Joi.object({
 });
 
 exports.save = Joi.object({
-  bankId: objectId.allow('', null),
+  policyBankId: objectId.allow('', null),
   loanTypeId: objectId.allow('', null),
   managers: Joi.array().items(Joi.object(managerFields)).max(30).default([]),
   saveAsDraft: Joi.boolean().required(),
 }).when(Joi.object({ saveAsDraft: Joi.valid(false) }).unknown(), {
   then: Joi.object({
-    bankId: objectId.required(),
+    policyBankId: objectId.required(),
     loanTypeId: objectId.required(),
     managers: Joi.array().items(completeManager).min(1).max(30).required(),
   }),

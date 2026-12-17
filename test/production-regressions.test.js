@@ -21,7 +21,7 @@ test('allows incomplete SM details in drafts but requires an RM title for Other 
   assert.equal(draft.error, undefined);
 
   const complete = {
-    bankId: '507f1f77bcf86cd799439011',
+    policyBankId: '507f1f77bcf86cd799439011',
     loanTypeId: '507f1f77bcf86cd799439012',
     managers: [{ fullName: 'Alex Doe', mobileNumber: '1234567890', email: 'alex@example.com', role: 'Other', customRole: '' }],
     saveAsDraft: false,
