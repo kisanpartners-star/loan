@@ -19,6 +19,7 @@ const completeManager = Joi.object({
 exports.save = Joi.object({
   policyBankId: objectId.allow('', null),
   loanTypeId: objectId.allow('', null),
+  location: Joi.string().trim().max(120).allow('', null).default(''),
   managers: Joi.array().items(Joi.object(managerFields)).max(30).default([]),
   saveAsDraft: Joi.boolean().required(),
 }).when(Joi.object({ saveAsDraft: Joi.valid(false) }).unknown(), {
