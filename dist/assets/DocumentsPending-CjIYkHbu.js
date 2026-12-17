@@ -1,1 +1,0 @@
-import{j as t}from"./index-BlQIEswv.js";import e from"./SalesLeads-DmJ-sZjn.js";import"./PageHeader-D-me9fcr.js";import"./Card-JN36TM03.js";import"./Badge-U7zwvgOJ.js";import"./bankPortalApi-BF9KFlrx.js";function p(){return t.jsx(e,{title:"Documents Pending",filterStage:"Documents Requested"})}export{p as default};
