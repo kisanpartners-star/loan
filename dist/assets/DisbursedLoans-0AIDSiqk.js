@@ -1,0 +1,1 @@
+import{j as r}from"./index-apBHmUxh.js";import t from"./SalesLeads-BdVap7el.js";import"./PageHeader-CKhM5kYe.js";import"./Card-Dzp6BAnY.js";import"./Badge-TdB4qcEI.js";import"./bankPortalApi-CSt_PYvi.js";function p(){return r.jsx(t,{title:"Disbursed Loans",filterStage:"Disbursed"})}export{p as default};

@@ -11,6 +11,27 @@ process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/waytoloans_test';
 const app = require('../src/app');
 const { normalizeIpPort } = require('../src/middleware/rateLimit');
 const CustomerLead = require('../src/models/CustomerLead');
+const smRegistrationValidator = require('../src/validators/smRegistrationValidator');
+
+test('allows incomplete SM details in drafts but requires an RM title for Other roles', () => {
+  const draft = smRegistrationValidator.save.validate({
+    saveAsDraft: true,
+    managers: [{ fullName: '', mobileNumber: '', email: '', role: 'SM', customRole: '' }],
+  });
+  assert.equal(draft.error, undefined);
+
+  const complete = {
+    bankId: '507f1f77bcf86cd799439011',
+    loanTypeId: '507f1f77bcf86cd799439012',
+    managers: [{ fullName: 'Alex Doe', mobileNumber: '1234567890', email: 'alex@example.com', role: 'Other', customRole: '' }],
+    saveAsDraft: false,
+  };
+  assert.match(smRegistrationValidator.save.validate(complete).error.message, /Relational Manager \(RM\)/);
+  assert.equal(smRegistrationValidator.save.validate({
+    ...complete,
+    managers: [{ ...complete.managers[0], customRole: 'Relational Manager' }],
+  }).error, undefined);
+});
 
 test('allows an incomplete customer lead to be saved as a draft', () => {
   const lead = new CustomerLead({
