@@ -1,0 +1,1 @@
+import{j as t}from"./index-DlF5MgIm.js";import{S as o}from"./SubmittedApplicationsPage-CufH5ISN.js";import"./PageHeader-B6Sau2um.js";import"./submittedApplicationsApi-BOPTKFhQ.js";function a(){return t.jsx(o,{endpoint:"/connector/applications"})}export{a as default};

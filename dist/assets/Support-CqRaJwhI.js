@@ -1,0 +1,1 @@
+import{j as t,N as o}from"./index-DlF5MgIm.js";import{C as i}from"./ComingSoon-gwdLC7HT.js";function a(){return t.jsx(i,{icon:o,title:"Support",description:"Raise tickets and talk to the company admin."})}export{a as default};

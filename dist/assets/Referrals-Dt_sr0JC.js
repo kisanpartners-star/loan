@@ -1,0 +1,1 @@
+import{j as r,aP as e}from"./index-DlF5MgIm.js";import{C as o}from"./ComingSoon-gwdLC7HT.js";function i(){return r.jsx(o,{icon:e,title:"Referrals",description:"Your referral network and its performance."})}export{i as default};
