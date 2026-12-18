@@ -11,6 +11,50 @@ const documentSchema = new mongoose.Schema({
   uploadedAt: { type: Date, default: Date.now },
 });
 
+const bankApplicationSchema = new mongoose.Schema({
+  bankId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bank', required: true },
+  bankRegistrationId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankRegistration', required: true },
+  bankName: { type: String, required: true, trim: true, maxlength: 120 },
+  smRegistrationId: { type: mongoose.Schema.Types.ObjectId, ref: 'SMRegistration', required: true },
+  smName: { type: String, trim: true, maxlength: 120, default: '' },
+  managers: [{
+    _id: false,
+    managerId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    fullName: { type: String, trim: true, maxlength: 120 },
+    role: { type: String, trim: true, maxlength: 120 },
+  }],
+  employees: [{
+    _id: false,
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    name: { type: String, trim: true, maxlength: 120 },
+    designation: { type: String, trim: true, maxlength: 120, default: '' },
+    staffType: { type: String, enum: ['employee'], default: 'employee' },
+  }],
+  reviewerUserIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  eligibility: { type: mongoose.Schema.Types.Mixed, default: {} },
+  reviewStatus: { type: String, enum: ['pending_review', 'eligible', 'rejected'], default: 'pending_review' },
+  applicationStatus: { type: String, enum: ['not_applied', 'applied', 'in_review', 'documentation_pending', 'approved', 'rejected', 'disbursed'], default: 'not_applied' },
+  disposition: { type: String, trim: true, maxlength: 2000, default: '' },
+  appliedAt: Date,
+  history: [{
+    _id: false,
+    status: { type: String, required: true },
+    note: { type: String, trim: true, maxlength: 2000, default: '' },
+    actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    actorName: { type: String, trim: true, maxlength: 120, default: '' },
+    actorRole: { type: String, trim: true, maxlength: 40, default: '' },
+    createdAt: { type: Date, default: Date.now },
+  }],
+  messages: [{
+    _id: false,
+    senderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    senderName: { type: String, trim: true, maxlength: 120, default: '' },
+    senderRole: { type: String, trim: true, maxlength: 40, default: '' },
+    text: { type: String, required: true, trim: true, maxlength: 4000 },
+    createdAt: { type: Date, default: Date.now },
+  }],
+});
+
 const schema = new mongoose.Schema({
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Company', required: true, index: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -24,6 +68,7 @@ const schema = new mongoose.Schema({
   currentStep: { type: Number, default: 0 },
   formData: { type: mongoose.Schema.Types.Mixed, default: {} },
   documents: { type: [documentSchema], default: [] },
+  bankApplications: { type: [bankApplicationSchema], default: [] },
   submittedAt: Date,
   deletedAt: { type: Date, default: null, index: true },
 }, { timestamps: true });

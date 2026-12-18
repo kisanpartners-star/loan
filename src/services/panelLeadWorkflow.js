@@ -1,0 +1,252 @@
+const Bank = require('../models/Bank');
+const BankRegistration = require('../models/BankRegistration');
+const LoanType = require('../models/LoanType');
+const PanelLead = require('../models/PanelLead');
+const PolicyBank = require('../models/PolicyBank');
+const SMRegistration = require('../models/SMRegistration');
+const ApiError = require('../utils/ApiError');
+const { eligibleBanks, getBossRegisteredBanks, normalizeLoanType } = require('../controllers/connectorController');
+const bankTeam = require('./bankTeam');
+
+const publicApplication = (application) => {
+  const { reviewerUserIds, ...visible } = application.toObject ? application.toObject() : application;
+  return visible;
+};
+
+const applicantForScoring = (lead) => {
+  const data = lead.formData || {};
+  const first = (...values) => values.find((value) => value !== undefined && value !== null && value !== '');
+  const numeric = (value) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  };
+  const existingLoans = Array.isArray(data.existingLoans) ? data.existingLoans.map((loan) => ({
+    loanType: loan.loanType || '',
+    bankName: loan.bankName || '',
+    emi: numeric(loan.emi) || 0,
+  })) : [];
+  return {
+    loanType: lead.loanType,
+    personalDetails: {
+      dateOfBirth: first(data.dob, data.applicantDob, data.dateOfBirth),
+      presentAddress: first(data.presentAddress, data.businessAddress, data.residentialAddress, ''),
+      presentPincode: first(data.presentPincode, data.pincode, ''),
+      permanentAddress: first(data.permanentAddress, ''),
+      permanentPincode: first(data.permanentPincode, ''),
+    },
+    incomeDetails: {
+      employmentType: first(data.employmentType, data.incomeType, data.companyType, ''),
+      netSalary: numeric(first(data.netSalary, data.monthlyIncome, data.monthlyIncomeAmount)),
+      grossSalary: numeric(first(data.grossSalary, data.annualIncome)),
+    },
+    requestedLoanAmount: numeric(data.requestedLoanAmount),
+    requestedTenureMonths: numeric(data.requestedTenureMonths),
+    proposedEmi: numeric(first(data.proposedEmi, data.expectedEmi)),
+    latestCibilScore: numeric(first(data.latestCibil, data.businessLatestCibil, data.latestCibilScore)),
+    existingLoans,
+  };
+};
+
+const documentCategoriesForScoring = (documents) => documents.map((document) => {
+  const key = String(document.key || '').toLowerCase();
+  if (key.includes('pan')) return 'panCard';
+  if (key.includes('aadhaar') || key.includes('aadhar')) return 'aadhaarCard';
+  if (key.includes('payslip') || key.includes('salary')) return 'payslip';
+  if (key.includes('bankstatement')) return 'bankStatement';
+  if (key.includes('form16')) return 'form16';
+  if (key.includes('form26as')) return 'form26as';
+  if (key.includes('pf')) return 'pfStatement';
+  return key;
+});
+
+exports.publicApplication = publicApplication;
+
+exports.assignmentOptions = async (loanTypeName) => {
+  const loanType = await LoanType.findOne({ name: loanTypeName, deletedAt: null, status: 'published' }).select('_id name').lean();
+  if (!loanType) throw new ApiError(422, 'Select a currently published loan type');
+
+  const registrations = (await getBossRegisteredBanks()).filter((registration) => (
+    registration.status === 'active'
+    && !registration.accountDisabled
+    && registration.accountStatus === 'active'
+    && (registration.loanPolicies || []).some((policy) => (
+      policy.active !== false && normalizeLoanType(policy.loanType) === normalizeLoanType(loanType.name)
+    ))
+  ));
+  const [banks, policyBanks] = await Promise.all([
+    Bank.find({ _id: { $in: registrations.map((registration) => registration.bankId) }, deletedAt: null, status: 'active' })
+      .select('_id bankName companyId userId').lean(),
+    PolicyBank.find({ deletedAt: null }).select('_id bankName').lean(),
+  ]);
+  const bankById = new Map(banks.map((bank) => [String(bank._id), bank]));
+  const policyBankByName = new Map(policyBanks.map((bank) => [normalizeLoanType(bank.bankName), bank]));
+  const matchingPolicyBankIds = [...new Set(registrations
+    .map((registration) => policyBankByName.get(normalizeLoanType(registration.bankName))?._id)
+    .filter(Boolean))];
+  const smRegistrations = matchingPolicyBankIds.length
+    ? await SMRegistration.find({
+      policyBankId: { $in: matchingPolicyBankIds },
+      loanTypeId: loanType._id,
+      deletedAt: null,
+      status: 'active',
+    }).populate('policyBankId', 'bankName').sort({ updatedAt: -1 }).lean()
+    : [];
+  const smByPolicyBank = new Map();
+  smRegistrations.forEach((registration) => {
+    const key = String(registration.policyBankId?._id || registration.policyBankId);
+    const items = smByPolicyBank.get(key) || [];
+    items.push(registration);
+    smByPolicyBank.set(key, items);
+  });
+
+  const options = await Promise.all(registrations.map(async (registration) => {
+    const bank = bankById.get(String(registration.bankId));
+    if (!bank) return null;
+    const policyBank = policyBankByName.get(normalizeLoanType(registration.bankName));
+    const team = await bankTeam(bank._id, bank.companyId);
+    return {
+      bankId: String(bank._id),
+      bankRegistrationId: String(registration._id),
+      bankName: registration.bankName,
+      smRegistrations: policyBank ? (smByPolicyBank.get(String(policyBank._id)) || []).map((item) => ({
+        _id: String(item._id),
+        managers: (item.managers || []).map((manager) => ({
+          _id: String(manager._id),
+          fullName: manager.fullName,
+          role: manager.role,
+          customRole: manager.customRole || '',
+          email: manager.email || '',
+        })),
+      })) : [],
+      employees: team.filter((person) => person.staffType === 'employee').map((person) => ({
+        userId: String(person.userId),
+        name: person.name,
+        designation: person.designation,
+      })),
+    };
+  }));
+  return options.filter(Boolean);
+};
+
+exports.buildApplications = async (lead, assignments) => {
+  if (!Array.isArray(assignments) || assignments.length < 1 || assignments.length > 20) {
+    throw new ApiError(422, 'Select between 1 and 20 banks');
+  }
+  const bankIds = assignments.map((item) => String(item.bankId || ''));
+  if (new Set(bankIds).size !== bankIds.length) throw new ApiError(422, 'Select each bank only once');
+  const options = await exports.assignmentOptions(lead.loanType);
+  const scoreResults = await eligibleBanks(
+    applicantForScoring(lead),
+    documentCategoriesForScoring(lead.documents || []),
+  );
+  const applications = [];
+  for (const assignment of assignments) {
+    const option = options.find((item) => item.bankId === String(assignment.bankId)
+      && item.bankRegistrationId === String(assignment.bankRegistrationId));
+    if (!option) throw new ApiError(422, 'One or more selected banks are no longer available for this loan type');
+    const smRegistration = option.smRegistrations.find((item) => item._id === String(assignment.smRegistrationId));
+    if (!smRegistration) throw new ApiError(422, `Select a valid SM registration for ${option.bankName}`);
+    const managerIds = [...new Set((assignment.managerIds || []).map(String))];
+    if (!managerIds.length || managerIds.some((id) => !smRegistration.managers.some((manager) => manager._id === id))) {
+      throw new ApiError(422, `Select at least one valid manager for ${option.bankName}`);
+    }
+    const employeeIds = [...new Set((assignment.employeeUserIds || []).map(String))];
+    if (employeeIds.some((id) => !option.employees.some((employee) => employee.userId === id))) {
+      throw new ApiError(422, `One or more employees selected for ${option.bankName} are no longer active`);
+    }
+    const score = scoreResults.find((item) => (
+      String(item.bankId) === option.bankId
+      && String(item.registrationId) === option.bankRegistrationId
+    ));
+    if (!score) throw new ApiError(422, `No active underwriting policy is configured for ${option.bankName}`);
+    const bank = await Bank.findById(option.bankId).select('userId').lean();
+    if (!bank) throw new ApiError(422, `Bank ${option.bankName} is no longer available`);
+    const selectedManagers = smRegistration.managers.filter((manager) => managerIds.includes(manager._id));
+    const team = await bankTeam(option.bankId, bank?.companyId);
+    const managerEmails = new Set(selectedManagers.map((manager) => (manager.email || '').toLowerCase()).filter(Boolean));
+    const managerUserIds = team.filter((person) => person.staffType === 'salesManager'
+      && managerEmails.has((person.email || '').toLowerCase())).map((person) => String(person.userId));
+    applications.push({
+      bankId: option.bankId,
+      bankRegistrationId: option.bankRegistrationId,
+      bankName: option.bankName,
+      smRegistrationId: smRegistration._id,
+      smName: option.bankName,
+      managers: selectedManagers.map((manager) => ({
+        managerId: manager._id,
+        fullName: manager.fullName,
+        role: manager.role === 'Other' ? manager.customRole || 'Other' : manager.role,
+      })),
+      employees: option.employees.filter((employee) => employeeIds.includes(employee.userId)).map((employee) => ({
+        userId: employee.userId,
+        name: employee.name,
+        designation: employee.designation,
+        staffType: 'employee',
+      })),
+      reviewerUserIds: [...new Set([
+        ...(bank?.userId ? [String(bank.userId)] : []),
+        ...employeeIds,
+        ...managerUserIds,
+      ])],
+      eligibility: score,
+      reviewStatus: 'pending_review',
+      applicationStatus: 'not_applied',
+    });
+  }
+  return applications;
+};
+
+exports.findLead = async (id) => {
+  const lead = await PanelLead.findOne({ _id: id, deletedAt: null });
+  if (!lead) throw new ApiError(404, 'Lead not found');
+  return lead;
+};
+
+exports.findApplication = (lead, applicationId) => {
+  const application = lead.bankApplications.id(applicationId);
+  if (!application) throw new ApiError(404, 'Bank application not found');
+  return application;
+};
+
+exports.canReview = (req, application) => req.user.role === 'boss'
+  || (application.reviewerUserIds || []).some((id) => String(id) === String(req.user._id));
+
+exports.maskedReviewLead = (lead, application) => {
+  const formData = lead.formData || {};
+  const fullAccess = !!application.appliedAt;
+  const maskPhone = (value) => {
+    const digits = String(value || '').replace(/\D/g, '');
+    return digits.length >= 4 ? `${digits.slice(0, 2)}${'*'.repeat(Math.max(4, digits.length - 4))}${digits.slice(-2)}` : 'Hidden';
+  };
+  const safeEligibility = application.eligibility ? {
+    status: application.eligibility.status,
+    score: application.eligibility.score,
+    matchedCriteria: application.eligibility.matchedCriteria,
+    totalCriteria: application.eligibility.totalCriteria,
+    reasons: application.eligibility.reasons,
+    reviewItems: application.eligibility.reviewItems,
+    checks: (application.eligibility.checks || []).map(({ name, requirement, status, message }) => ({ name, requirement, status, message })),
+  } : null;
+  return {
+    _id: String(lead._id),
+    leadNo: lead.leadNo || '',
+    loanType: lead.loanType,
+    name: fullAccess ? lead.name : 'Applicant',
+    mobile: fullAccess ? lead.mobile : maskPhone(lead.mobile),
+    formData: fullAccess ? lead.formData : {
+      requestedLoanAmount: formData.requestedLoanAmount,
+      requestedTenureMonths: formData.requestedTenureMonths,
+    },
+    documents: fullAccess ? lead.documents.map(({ _id, key, label, originalName }) => ({
+      _id: String(_id), key, label, originalName,
+      url: `/api/panel-leads/${lead._id}/documents/${_id}`,
+    })) : [],
+    application: {
+      ...publicApplication(application),
+      reviewerUserIds: undefined,
+      eligibility: safeEligibility,
+    },
+    fullAccess,
+  };
+};

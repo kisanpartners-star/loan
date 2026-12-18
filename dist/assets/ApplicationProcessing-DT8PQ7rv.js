@@ -1,0 +1,1 @@
+import{j as i}from"./index-CgmuP-I1.js";import t from"./SalesLeads-BcoIHp4z.js";import"./PageHeader-Cw9IK9nW.js";import"./Card-q4kRn2RX.js";import"./Badge-B2MJTcXE.js";import"./bankPortalApi-DhBBBi78.js";function a(){return i.jsx(t,{title:"Application Processing",filterStage:"Application Processing"})}export{a as default};

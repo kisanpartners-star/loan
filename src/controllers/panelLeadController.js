@@ -10,6 +10,7 @@ const dateRange = require('../utils/dateRange');
 const escapeRegex = require('../utils/escapeRegex');
 const { getFlowForLoanType, flows } = require('../loanFormConfig');
 const { sanitizeValue, validateAgainstConfig } = require('../utils/loanForm');
+const workflow = require('../services/panelLeadWorkflow');
 
 const ownerFilter = (req) => ({
   _id: req.params.id,
@@ -28,16 +29,29 @@ exports.list = asyncHandler(async (req, res) => {
     query.$or = [{ name: search }, { mobile: search }, { loanType: search }, { leadNo: search }];
   }
   const [items, total] = await Promise.all([
-    PanelLead.find(query).sort(sort).skip(skip).limit(limit).select('leadNo name mobile loanType status currentStep createdAt submittedAt').lean(),
+    PanelLead.find(query).sort(sort).skip(skip).limit(limit).select('leadNo name mobile loanType status currentStep createdAt submittedAt bankApplications').lean(),
     PanelLead.countDocuments(query),
   ]);
+  items.forEach((lead) => {
+    lead.bankApplications = (lead.bankApplications || []).map((application) => workflow.publicApplication(application));
+  });
   res.json({ success: true, data: { items, total, page, limit, pages: Math.ceil(total / limit) || 1 } });
 });
 
 exports.get = asyncHandler(async (req, res) => {
   const lead = await PanelLead.findOne(ownerFilter(req));
   if (!lead) throw new ApiError(404, 'Lead not found');
-  res.json({ success: true, data: lead });
+  const data = lead.toObject();
+  data.bankApplications = data.bankApplications.map((application) => workflow.publicApplication(application));
+  data.documents = data.documents.map(({ storageName, ...document }) => document);
+  res.json({ success: true, data });
+});
+
+exports.assignmentOptions = asyncHandler(async (req, res) => {
+  if (req.user.role !== 'dsa') throw new ApiError(403, 'Only DSA accounts can select bank teams for these leads');
+  const loanType = String(req.query.loanType || '').trim();
+  if (!loanType) throw new ApiError(422, 'Loan type is required');
+  res.json({ success: true, data: { banks: await workflow.assignmentOptions(loanType) } });
 });
 
 exports.create = asyncHandler(async (req, res) => {
@@ -135,7 +149,19 @@ exports.uploadDocument = [
 ];
 
 exports.downloadDocument = asyncHandler(async (req, res) => {
-  const lead = await PanelLead.findOne(ownerFilter(req));
+  let lead = await PanelLead.findOne(ownerFilter(req));
+  if (!lead && ['bank', 'salesManager', 'employee'].includes(req.user.role)) {
+    lead = await PanelLead.findOne({
+      _id: req.params.id,
+      status: 'submitted',
+      deletedAt: null,
+      'bankApplications.reviewerUserIds': req.user._id,
+    });
+    const canAccessDocuments = lead?.bankApplications.some((application) => (
+      application.appliedAt && workflow.canReview(req, application)
+    ));
+    if (!canAccessDocuments) throw new ApiError(404, 'Document not found');
+  }
   if (!lead) throw new ApiError(404, 'Lead not found');
   const document = lead.documents.id(req.params.documentId);
   if (!document) throw new ApiError(404, 'Document not found');
@@ -153,6 +179,13 @@ exports.submit = asyncHandler(async (req, res) => {
   if (lead.formData?.loanType !== lead.loanType) throw new ApiError(400, 'Loan type cannot be changed after starting a lead');
   const errors = validateAgainstConfig(lead.flow, lead.formData || {}, lead.documents);
   if (errors.length) return res.status(400).json({ success: false, message: errors[0].message, details: errors });
+  if (req.user.role === 'dsa') {
+    const amount = Number(lead.formData.requestedLoanAmount);
+    const tenure = Number(lead.formData.requestedTenureMonths);
+    if (!Number.isFinite(amount) || amount <= 0) throw new ApiError(422, 'Requested loan amount is required');
+    if (!Number.isFinite(tenure) || tenure <= 0) throw new ApiError(422, 'Requested loan tenure is required');
+    lead.bankApplications = await workflow.buildApplications(lead, req.body.bankAssignments);
+  }
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   let sequence = 1;
   let leadNo = `PL-${stamp}-${String(sequence).padStart(4, '0')}`;
@@ -164,5 +197,12 @@ exports.submit = asyncHandler(async (req, res) => {
   lead.status = 'submitted';
   lead.submittedAt = new Date();
   await lead.save();
-  res.json({ success: true, data: { applicationNo: lead.leadNo, status: lead.status } });
+  res.json({
+    success: true,
+    data: {
+      applicationNo: lead.leadNo,
+      status: lead.status,
+      bankApplications: lead.bankApplications.map((application) => workflow.publicApplication(application)),
+    },
+  });
 });

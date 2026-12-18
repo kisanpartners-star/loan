@@ -1,10 +1,7 @@
 const Bank = require('../models/Bank');
 const BankRegistration = require('../models/BankRegistration');
 const ConnectorLead = require('../models/ConnectorLead');
-const Employee = require('../models/Employee');
 const LoanSubmission = require('../models/LoanSubmission');
-const SalesManager = require('../models/SalesManager');
-const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { audit } = require('../utils/audit');
@@ -12,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { documentDirectory } = require('../middleware/connectorDocumentUpload');
 const { eligibleBanks } = require('./connectorController');
+const bankTeam = require('../services/bankTeam');
 
 const leadForConnector = async (req, id) => {
   const lead = await ConnectorLead.findOne({
@@ -54,55 +52,6 @@ const activeBankMatch = async (lead, bankId) => {
   ]);
   if (!registration || !bank) throw new ApiError(404, 'Boss-registered bank is no longer active');
   return { registration, bank, matching };
-};
-
-const bankTeam = async (bankId, companyId) => {
-  const [employees, managers] = await Promise.all([
-    Employee.find({
-      $or: [{ bankId }, { bankIds: bankId }],
-      companyId,
-      deletedAt: null,
-      status: 'active',
-      accountDisabled: { $ne: true },
-      userId: { $ne: null },
-    }).select('userId name employeeId employmentRole department email phone status').lean(),
-    SalesManager.find({
-      bankId,
-      bankType: 'bank',
-      deletedAt: null,
-      status: 'active',
-      userId: { $ne: null },
-    }).select('userId name employeeId designation email phone status').lean(),
-  ]);
-  const byUser = new Map();
-  employees.forEach((employee) => {
-    byUser.set(String(employee.userId), {
-      userId: employee.userId,
-      name: employee.name,
-      employeeId: employee.employeeId || '',
-      designation: employee.employmentRole || employee.department || '',
-      email: employee.email || '',
-      phone: employee.phone || '',
-      staffType: 'employee',
-    });
-  });
-  managers.forEach((manager) => {
-    byUser.set(String(manager.userId), {
-      userId: manager.userId,
-      name: manager.name,
-      employeeId: manager.employeeId || '',
-      designation: manager.designation || '',
-      email: manager.email || '',
-      phone: manager.phone || '',
-      staffType: 'salesManager',
-    });
-  });
-  const userIds = [...byUser.values()].map((person) => person.userId);
-  const activeUsers = await User.find({ _id: { $in: userIds }, status: 'active', deletedAt: null }).select('_id').lean();
-  const activeUserIds = new Set(activeUsers.map((user) => String(user._id)));
-  return [...byUser.values()]
-    .filter((person) => activeUserIds.has(String(person.userId)))
-    .sort((a, b) => a.name.localeCompare(b.name));
 };
 
 exports.teamOptions = asyncHandler(async (req, res) => {

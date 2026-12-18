@@ -308,6 +308,8 @@ const eligibleBanks = async (application, documentCategories) => compareWithBoss
   await getBossRegisteredBanks(), application, documentCategories,
 );
 exports.eligibleBanks = eligibleBanks;
+exports.getBossRegisteredBanks = getBossRegisteredBanks;
+exports.normalizeLoanType = normalizeLoanType;
 
 exports.listLeads = asyncHandler(async (req, res) => {
   const connector = await Connector.findOne({ userId: req.user._id, companyId: req.user.companyId, deletedAt: null });

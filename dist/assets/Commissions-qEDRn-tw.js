@@ -1,0 +1,1 @@
+import{j as i,q as o}from"./index-CgmuP-I1.js";import{C as s}from"./ComingSoon-YyTht2LC.js";function m(){return i.jsx(s,{icon:o,title:"Commissions",description:"View earned and pending commissions."})}export{m as default};

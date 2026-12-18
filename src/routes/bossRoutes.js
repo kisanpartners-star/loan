@@ -8,6 +8,7 @@ router.use(protect, allow('boss'));
 router.get('/dashboard', dash.stats);
 router.get('/visitors/analytics', visitors.analytics);
 router.use('/dsa-applications', require('./dsaApplicationRoutes'));
+router.use('/dsa-leads', require('./bossDsaLeadRoutes'));
 router.use('/public-loans', require('./bossPublicLoanRoutes'));
 router.use('/companies', require('./companyRoutes'));
 router.use('/employees', require('./bossEmployeeRoutes'));
