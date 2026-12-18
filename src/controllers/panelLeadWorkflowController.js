@@ -119,7 +119,8 @@ exports.apply = asyncHandler(async (req, res) => {
 
 exports.bossList = asyncHandler(async (req, res) => {
   const { page, limit, skip } = paginate(req.query, ['createdAt', 'name', 'loanType', 'leadNo'], 'submittedAt');
-  const query = { status: 'submitted', deletedAt: null };
+  const query = { status: { $in: ['draft', 'submitted'] }, role: 'dsa', deletedAt: null };
+  if (['draft', 'submitted'].includes(req.query.status)) query.status = req.query.status;
   if (req.query.search) {
     const search = new RegExp(escapeRegex(req.query.search), 'i');
     query.$or = [{ leadNo: search }, { name: search }, { mobile: search }, { loanType: search }];
@@ -140,7 +141,7 @@ exports.bossList = asyncHandler(async (req, res) => {
 });
 
 exports.bossGet = asyncHandler(async (req, res) => {
-  const lead = await PanelLead.findOne({ _id: req.params.id, status: 'submitted', deletedAt: null }).lean();
+  const lead = await PanelLead.findOne({ _id: req.params.id, status: { $in: ['draft', 'submitted'] }, role: 'dsa', deletedAt: null }).lean();
   if (!lead) throw new ApiError(404, 'Lead not found');
   res.json({
     success: true,
@@ -156,7 +157,7 @@ exports.bossGet = asyncHandler(async (req, res) => {
 });
 
 exports.bossDownloadDocument = asyncHandler(async (req, res) => {
-  const lead = await PanelLead.findOne({ _id: req.params.id, status: 'submitted', deletedAt: null });
+  const lead = await PanelLead.findOne({ _id: req.params.id, status: { $in: ['draft', 'submitted'] }, role: 'dsa', deletedAt: null });
   if (!lead) throw new ApiError(404, 'Lead not found');
   const document = lead.documents.id(req.params.documentId);
   if (!document) throw new ApiError(404, 'Document not found');

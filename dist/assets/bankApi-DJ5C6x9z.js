@@ -1,1 +1,0 @@
-import{A as a,D as o}from"./index-DlF5MgIm.js";import{m as s}from"./crud-BElYnf9V.js";const e={dashboard:()=>a(o.get("/bank/dashboard")),employees:s("/bank/employees"),companyOptions:()=>a(o.get("/bank/company-options")),dsaOptions:()=>a(o.get("/bank/dsa-options"))};export{e as b};

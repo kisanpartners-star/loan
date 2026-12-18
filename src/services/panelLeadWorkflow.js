@@ -88,10 +88,15 @@ exports.assignmentOptions = async (leadOrLoanType) => {
   const bankById = new Map(banks.map((bank) => [String(bank._id), bank]));
   const companyById = new Map(companies.map((company) => [String(company._id), company]));
   const policyBankByName = new Map(policyBanks.map((bank) => [normalizeLoanType(bank.bankName), bank]));
+  const normalizePolicyBankName = (value) => normalizeLoanType(String(value || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\b(private limited|pvt\.?\s*ltd\.?|limited|ltd\.?)\b/gi, ' '));
   const policyBankFor = (registration) => {
     const bank = bankById.get(String(registration.bankId));
-    return policyBankByName.get(normalizeLoanType(registration.bankName))
-      || policyBankByName.get(normalizeLoanType(bank?.bankName));
+    const names = [registration.bankName, bank?.bankName]
+      .map(normalizePolicyBankName)
+      .filter(Boolean);
+    return policyBanks.find((policyBank) => names.includes(normalizePolicyBankName(policyBank.bankName)));
   };
   const matchingPolicyBankIds = [...new Set(activeRegistrations
     .map((registration) => policyBankFor(registration)?._id)
