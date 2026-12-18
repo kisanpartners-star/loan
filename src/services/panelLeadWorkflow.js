@@ -3,12 +3,14 @@ const BankRegistration = require('../models/BankRegistration');
 const Company = require('../models/Company');
 const LoanType = require('../models/LoanType');
 const PanelLead = require('../models/PanelLead');
+const Policy = require('../models/Policy');
 const PolicyBank = require('../models/PolicyBank');
 const SMRegistration = require('../models/SMRegistration');
 const ApiError = require('../utils/ApiError');
 const { eligibleBanks, getBossRegisteredBanks, normalizeLoanType } = require('../controllers/connectorController');
 const bankTeam = require('./bankTeam');
 const bankPolicyEligibility = require('../utils/bankPolicyEligibility');
+const matchCompanyName = require('../utils/companyNameMatch');
 
 const publicApplication = (application) => {
   const { reviewerUserIds, ...visible } = application.toObject ? application.toObject() : application;
@@ -39,6 +41,7 @@ const applicantForScoring = (lead) => {
     },
     incomeDetails: {
       employmentType: first(data.employmentType, data.incomeType, data.companyType, ''),
+      companyName: first(data.companyName, data.employerName, ''),
       netSalary: numeric(first(data.netSalary, data.monthlyIncome, data.monthlyIncomeAmount)),
       grossSalary: numeric(first(data.grossSalary, data.annualIncome)),
     },
@@ -70,26 +73,16 @@ exports.assignmentOptions = async (leadOrLoanType) => {
   const loanType = await LoanType.findOne({ name: loanTypeName, deletedAt: null, status: 'published' }).select('_id name').lean();
   if (!loanType) throw new ApiError(422, 'Select a currently published loan type');
 
-  const eligibleRegistrations = (await getBossRegisteredBanks()).filter((registration) => (
+  const activeRegistrations = (await getBossRegisteredBanks()).filter((registration) => (
     registration.status === 'active'
     && !registration.accountDisabled
     && registration.accountStatus === 'active'
-    && (registration.loanPolicies || []).some((policy) => (
-      policy.active !== false && normalizeLoanType(policy.loanType) === normalizeLoanType(loanType.name)
-    ))
   ));
-  const scores = lead
-    ? await eligibleBanks(applicantForScoring(lead), documentCategoriesForScoring(lead.documents || []))
-    : [];
-  const registrations = lead
-    ? bankPolicyEligibility(eligibleRegistrations, scores).map((item) => item.registration)
-    : eligibleRegistrations;
-  const scoreByRegistration = new Map(scores.map((score) => [String(score.registrationId), score]));
   const [banks, policyBanks, companies] = await Promise.all([
-    Bank.find({ _id: { $in: registrations.map((registration) => registration.bankId) }, deletedAt: null, status: 'active' })
+    Bank.find({ _id: { $in: activeRegistrations.map((registration) => registration.bankId) }, deletedAt: null, status: 'active' })
       .select('_id bankName companyId userId').lean(),
     PolicyBank.find({ deletedAt: null }).select('_id bankName').lean(),
-    Company.find({ _id: { $in: registrations.map((registration) => registration.companyId) }, deletedAt: null })
+    Company.find({ _id: { $in: activeRegistrations.map((registration) => registration.companyId) }, deletedAt: null })
       .select('_id name').lean(),
   ]);
   const bankById = new Map(banks.map((bank) => [String(bank._id), bank]));
@@ -100,9 +93,55 @@ exports.assignmentOptions = async (leadOrLoanType) => {
     return policyBankByName.get(normalizeLoanType(registration.bankName))
       || policyBankByName.get(normalizeLoanType(bank?.bankName));
   };
-  const matchingPolicyBankIds = [...new Set(registrations
+  const matchingPolicyBankIds = [...new Set(activeRegistrations
     .map((registration) => policyBankFor(registration)?._id)
     .filter(Boolean))];
+  const policies = lead && matchingPolicyBankIds.length
+    ? await Policy.find({
+      loanTypeId: loanType._id,
+      bankId: { $in: matchingPolicyBankIds },
+      status: 'published',
+      deletedAt: null,
+    }).select('bankId details').lean()
+    : [];
+  const policyCategoriesByBank = new Map();
+  policies.forEach((policy) => {
+    const key = String(policy.bankId);
+    const categories = policyCategoriesByBank.get(key) || [];
+    categories.push(...(Array.isArray(policy.details?.companyCategories) ? policy.details.companyCategories : []));
+    policyCategoriesByBank.set(key, categories);
+  });
+  const companyName = lead?.formData?.companyName || lead?.formData?.employerName || '';
+  const companyMatchByRegistration = new Map();
+  if (lead && companyName) {
+    activeRegistrations.forEach((registration) => {
+      const policyBank = policyBankFor(registration);
+      if (!policyBank) return;
+      const match = matchCompanyName(companyName, policyCategoriesByBank.get(String(policyBank._id)) || []);
+      if (match) companyMatchByRegistration.set(String(registration._id), {
+        companyName: match.companyName,
+        category: match.category,
+        similarity: Math.round(match.score * 100),
+      });
+    });
+  }
+  const hasLoanPolicy = (registration) => (registration.loanPolicies || []).some((policy) => (
+    policy.active !== false && normalizeLoanType(policy.loanType) === normalizeLoanType(loanType.name)
+  ));
+  const scores = lead
+    ? await eligibleBanks(applicantForScoring(lead), documentCategoriesForScoring(lead.documents || []))
+    : [];
+  const eligibleByUnderwriting = bankPolicyEligibility(
+    activeRegistrations.filter(hasLoanPolicy),
+    scores,
+  );
+  const scoreByRegistration = new Map(scores.map((score) => [String(score.registrationId), score]));
+  const registrations = lead
+    ? activeRegistrations.filter((registration) => (
+      eligibleByUnderwriting.some((item) => String(item.registration._id) === String(registration._id))
+      || companyMatchByRegistration.has(String(registration._id))
+    ))
+    : activeRegistrations.filter(hasLoanPolicy);
   const smRegistrations = matchingPolicyBankIds.length
     ? await SMRegistration.find({
       policyBankId: { $in: matchingPolicyBankIds },
@@ -137,7 +176,15 @@ exports.assignmentOptions = async (leadOrLoanType) => {
         totalCriteria: eligibility.totalCriteria,
         reasons: eligibility.reasons,
         reviewItems: eligibility.reviewItems,
+      } : companyMatchByRegistration.has(String(registration._id)) ? {
+        score: 0,
+        status: 'review',
+        matchedCriteria: 0,
+        totalCriteria: 0,
+        reasons: [],
+        reviewItems: ['Company name matches the selected bank policy; manual underwriting review is required'],
       } : null,
+      companyMatch: companyMatchByRegistration.get(String(registration._id)) || null,
       smRegistrations: policyBank ? (smByPolicyBank.get(String(policyBank._id)) || []).map((item) => ({
         _id: String(item._id),
         managers: (item.managers || []).map((manager) => ({
@@ -188,7 +235,16 @@ exports.buildApplications = async (lead, assignments) => {
       String(item.bankId) === option.bankId
       && String(item.registrationId) === option.bankRegistrationId
     ));
-    if (!score) throw new ApiError(422, `No active underwriting policy is configured for ${option.bankName}`);
+    const eligibility = score || (option.companyMatch ? {
+      status: 'review',
+      score: 0,
+      matchedCriteria: 0,
+      totalCriteria: 0,
+      reasons: [],
+      reviewItems: ['Company name matches the selected bank policy; manual underwriting review is required'],
+      checks: [],
+    } : null);
+    if (!eligibility) throw new ApiError(422, `No active underwriting policy is configured for ${option.bankName}`);
     const bank = await Bank.findById(option.bankId).select('userId').lean();
     if (!bank) throw new ApiError(422, `Bank ${option.bankName} is no longer available`);
     const selectedManagers = smRegistration.managers.filter((manager) => managerIds.includes(manager._id));
@@ -218,7 +274,7 @@ exports.buildApplications = async (lead, assignments) => {
         ...employeeIds,
         ...managerUserIds,
       ])],
-      eligibility: score,
+      eligibility: { ...eligibility, companyMatch: option.companyMatch },
       reviewStatus: 'pending_review',
       applicationStatus: 'not_applied',
     });
