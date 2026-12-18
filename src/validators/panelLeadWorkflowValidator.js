@@ -1,9 +1,5 @@
 const { Joi, objectId } = require('./common');
 
-exports.assignmentOptions = Joi.object({
-  loanType: Joi.string().trim().min(2).max(80).required(),
-});
-
 exports.submit = Joi.object({
   bankAssignments: Joi.array().items(Joi.object({
     bankId: objectId.required(),

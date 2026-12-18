@@ -1,1 +1,0 @@
-import{j as n,H as o}from"./index-CgmuP-I1.js";import{C as t}from"./ComingSoon-YyTht2LC.js";function a(){return n.jsx(t,{icon:o,title:"Notifications",description:"Send announcements and alerts to banks, DSAs and connectors."})}export{a as default};

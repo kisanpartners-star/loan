@@ -1,1 +1,0 @@
-import{j as r,aP as e}from"./index-CgmuP-I1.js";import{C as o}from"./ComingSoon-YyTht2LC.js";function i(){return r.jsx(o,{icon:e,title:"Referrals",description:"Your referral network and its performance."})}export{i as default};

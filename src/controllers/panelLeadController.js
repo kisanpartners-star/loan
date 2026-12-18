@@ -48,10 +48,11 @@ exports.get = asyncHandler(async (req, res) => {
 });
 
 exports.assignmentOptions = asyncHandler(async (req, res) => {
-  if (req.user.role !== 'dsa') throw new ApiError(403, 'Only DSA accounts can select bank teams for these leads');
-  const loanType = String(req.query.loanType || '').trim();
-  if (!loanType) throw new ApiError(422, 'Loan type is required');
-  res.json({ success: true, data: { banks: await workflow.assignmentOptions(loanType) } });
+  const lead = await PanelLead.findOne(ownerFilter(req));
+  if (!lead || lead.role !== 'dsa' || lead.status !== 'draft') {
+    throw new ApiError(404, 'DSA draft lead not found');
+  }
+  res.json({ success: true, data: { banks: await workflow.assignmentOptions(lead) } });
 });
 
 exports.create = asyncHandler(async (req, res) => {

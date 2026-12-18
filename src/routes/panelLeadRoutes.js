@@ -9,12 +9,12 @@ const { list } = require('../validators/listValidator');
 const { validate } = require('../middleware/validate');
 
 router.use(protect, allow('admin', 'dsa', 'employee', 'bank', 'salesManager'), requireTenant);
-router.get('/assignment-options', allow('dsa'), validate(workflowValidator.assignmentOptions, 'query'), leads.assignmentOptions);
 router.get('/review', allow('bank', 'salesManager', 'employee'), validate(list, 'query'), workflow.reviewList);
 router.patch('/review/:leadId/bank-applications/:applicationId/status', allow('bank', 'salesManager', 'employee'), validate(workflowValidator.status), workflow.updateStatus);
 router.post('/review/:leadId/bank-applications/:applicationId/messages', allow('bank', 'salesManager', 'employee'), validate(workflowValidator.message), workflow.sendMessage);
 router.get('/', validate(list, 'query'), leads.list);
 router.post('/', leads.create);
+router.get('/:id/assignment-options', allow('dsa'), leads.assignmentOptions);
 router.get('/:id', leads.get);
 router.patch('/:id/step', leads.saveStep);
 router.post('/:id/documents', leads.load, leads.uploadDocument);

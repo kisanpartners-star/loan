@@ -1,5 +1,6 @@
 const Bank = require('../models/Bank');
 const BankRegistration = require('../models/BankRegistration');
+const Company = require('../models/Company');
 const LoanType = require('../models/LoanType');
 const PanelLead = require('../models/PanelLead');
 const PolicyBank = require('../models/PolicyBank');
@@ -7,6 +8,7 @@ const SMRegistration = require('../models/SMRegistration');
 const ApiError = require('../utils/ApiError');
 const { eligibleBanks, getBossRegisteredBanks, normalizeLoanType } = require('../controllers/connectorController');
 const bankTeam = require('./bankTeam');
+const bankPolicyEligibility = require('../utils/bankPolicyEligibility');
 
 const publicApplication = (application) => {
   const { reviewerUserIds, ...visible } = application.toObject ? application.toObject() : application;
@@ -62,11 +64,13 @@ const documentCategoriesForScoring = (documents) => documents.map((document) => 
 
 exports.publicApplication = publicApplication;
 
-exports.assignmentOptions = async (loanTypeName) => {
+exports.assignmentOptions = async (leadOrLoanType) => {
+  const lead = typeof leadOrLoanType === 'string' ? null : leadOrLoanType;
+  const loanTypeName = lead?.loanType || leadOrLoanType;
   const loanType = await LoanType.findOne({ name: loanTypeName, deletedAt: null, status: 'published' }).select('_id name').lean();
   if (!loanType) throw new ApiError(422, 'Select a currently published loan type');
 
-  const registrations = (await getBossRegisteredBanks()).filter((registration) => (
+  const eligibleRegistrations = (await getBossRegisteredBanks()).filter((registration) => (
     registration.status === 'active'
     && !registration.accountDisabled
     && registration.accountStatus === 'active'
@@ -74,12 +78,22 @@ exports.assignmentOptions = async (loanTypeName) => {
       policy.active !== false && normalizeLoanType(policy.loanType) === normalizeLoanType(loanType.name)
     ))
   ));
-  const [banks, policyBanks] = await Promise.all([
+  const scores = lead
+    ? await eligibleBanks(applicantForScoring(lead), documentCategoriesForScoring(lead.documents || []))
+    : [];
+  const registrations = lead
+    ? bankPolicyEligibility(eligibleRegistrations, scores).map((item) => item.registration)
+    : eligibleRegistrations;
+  const scoreByRegistration = new Map(scores.map((score) => [String(score.registrationId), score]));
+  const [banks, policyBanks, companies] = await Promise.all([
     Bank.find({ _id: { $in: registrations.map((registration) => registration.bankId) }, deletedAt: null, status: 'active' })
       .select('_id bankName companyId userId').lean(),
     PolicyBank.find({ deletedAt: null }).select('_id bankName').lean(),
+    Company.find({ _id: { $in: registrations.map((registration) => registration.companyId) }, deletedAt: null })
+      .select('_id name').lean(),
   ]);
   const bankById = new Map(banks.map((bank) => [String(bank._id), bank]));
+  const companyById = new Map(companies.map((company) => [String(company._id), company]));
   const policyBankByName = new Map(policyBanks.map((bank) => [normalizeLoanType(bank.bankName), bank]));
   const matchingPolicyBankIds = [...new Set(registrations
     .map((registration) => policyBankByName.get(normalizeLoanType(registration.bankName))?._id)
@@ -104,11 +118,21 @@ exports.assignmentOptions = async (loanTypeName) => {
     const bank = bankById.get(String(registration.bankId));
     if (!bank) return null;
     const policyBank = policyBankByName.get(normalizeLoanType(registration.bankName));
+    const eligibility = scoreByRegistration.get(String(registration._id)) || null;
     const team = await bankTeam(bank._id, bank.companyId);
     return {
       bankId: String(bank._id),
       bankRegistrationId: String(registration._id),
       bankName: registration.bankName,
+      companyName: companyById.get(String(registration.companyId))?.name || '',
+      eligibility: eligibility ? {
+        score: eligibility.score,
+        status: eligibility.status,
+        matchedCriteria: eligibility.matchedCriteria,
+        totalCriteria: eligibility.totalCriteria,
+        reasons: eligibility.reasons,
+        reviewItems: eligibility.reviewItems,
+      } : null,
       smRegistrations: policyBank ? (smByPolicyBank.get(String(policyBank._id)) || []).map((item) => ({
         _id: String(item._id),
         managers: (item.managers || []).map((manager) => ({
@@ -135,7 +159,7 @@ exports.buildApplications = async (lead, assignments) => {
   }
   const bankIds = assignments.map((item) => String(item.bankId || ''));
   if (new Set(bankIds).size !== bankIds.length) throw new ApiError(422, 'Select each bank only once');
-  const options = await exports.assignmentOptions(lead.loanType);
+  const options = await exports.assignmentOptions(lead);
   const scoreResults = await eligibleBanks(
     applicantForScoring(lead),
     documentCategoriesForScoring(lead.documents || []),
