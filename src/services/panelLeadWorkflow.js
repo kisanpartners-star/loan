@@ -95,8 +95,13 @@ exports.assignmentOptions = async (leadOrLoanType) => {
   const bankById = new Map(banks.map((bank) => [String(bank._id), bank]));
   const companyById = new Map(companies.map((company) => [String(company._id), company]));
   const policyBankByName = new Map(policyBanks.map((bank) => [normalizeLoanType(bank.bankName), bank]));
+  const policyBankFor = (registration) => {
+    const bank = bankById.get(String(registration.bankId));
+    return policyBankByName.get(normalizeLoanType(registration.bankName))
+      || policyBankByName.get(normalizeLoanType(bank?.bankName));
+  };
   const matchingPolicyBankIds = [...new Set(registrations
-    .map((registration) => policyBankByName.get(normalizeLoanType(registration.bankName))?._id)
+    .map((registration) => policyBankFor(registration)?._id)
     .filter(Boolean))];
   const smRegistrations = matchingPolicyBankIds.length
     ? await SMRegistration.find({
@@ -117,7 +122,7 @@ exports.assignmentOptions = async (leadOrLoanType) => {
   const options = await Promise.all(registrations.map(async (registration) => {
     const bank = bankById.get(String(registration.bankId));
     if (!bank) return null;
-    const policyBank = policyBankByName.get(normalizeLoanType(registration.bankName));
+    const policyBank = policyBankFor(registration);
     const eligibility = scoreByRegistration.get(String(registration._id)) || null;
     const team = await bankTeam(bank._id, bank.companyId);
     return {
