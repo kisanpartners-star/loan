@@ -1,0 +1,1 @@
+import{j as o,H as i}from"./index-Cveo_thC.js";import{C as t}from"./ComingSoon-bCzmOKXV.js";function s(){return o.jsx(t,{icon:i,title:"Notifications",description:"Task reminders and updates from your bank."})}export{s as default};

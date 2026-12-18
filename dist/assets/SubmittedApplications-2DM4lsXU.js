@@ -1,0 +1,1 @@
+import{j as t}from"./index-Cveo_thC.js";import{S as i}from"./SubmittedApplicationsPage-DkVlsKZ9.js";import"./PageHeader-92kuSNq6.js";import"./submittedApplicationsApi-rvSggH69.js";function e(){return t.jsx(i,{endpoint:"/sales-manager/submitted-applications"})}export{e as default};

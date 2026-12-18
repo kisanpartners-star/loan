@@ -1,0 +1,1 @@
+import{j as n,H as o}from"./index-Cveo_thC.js";import{C as t}from"./ComingSoon-bCzmOKXV.js";function a(){return n.jsx(t,{icon:o,title:"Notifications",description:"Send announcements and alerts to banks, DSAs and connectors."})}export{a as default};

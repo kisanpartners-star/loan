@@ -1,0 +1,1 @@
+import{j as r,J as o}from"./index-Cveo_thC.js";import{C as t}from"./ComingSoon-bCzmOKXV.js";function i(){return r.jsx(t,{icon:o,title:"Reports",description:"Referral and conversion reports."})}export{i as default};
