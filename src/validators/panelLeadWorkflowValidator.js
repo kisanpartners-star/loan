@@ -2,8 +2,9 @@ const { Joi, objectId } = require('./common');
 
 exports.submit = Joi.object({
   bankAssignments: Joi.array().items(Joi.object({
-    bankId: objectId.required(),
-    bankRegistrationId: objectId.required(),
+    policyBankId: objectId.required(),
+    bankId: objectId.allow(null, ''),
+    bankRegistrationId: objectId.allow(null, ''),
     smRegistrationId: objectId.required(),
     managerIds: Joi.array().items(objectId).min(1).max(30).required(),
     employeeUserIds: Joi.array().items(objectId).max(50).default([]),

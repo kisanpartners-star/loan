@@ -1,0 +1,1 @@
+import{j as o,H as t}from"./index-Ci3ElmMn.js";import{C as i}from"./ComingSoon-BIyoJFTQ.js";function n(){return o.jsx(i,{icon:t,title:"Notifications",description:"Status updates on your referrals."})}export{n as default};

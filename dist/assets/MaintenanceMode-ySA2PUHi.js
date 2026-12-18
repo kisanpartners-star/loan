@@ -1,0 +1,1 @@
+import{j as o,ay as e}from"./index-Ci3ElmMn.js";import{C as n}from"./ComingSoon-BIyoJFTQ.js";function i(){return o.jsx(n,{icon:e,title:"Maintenance Mode",description:"Put a single company or the whole platform into maintenance with a custom message and schedule."})}export{i as default};

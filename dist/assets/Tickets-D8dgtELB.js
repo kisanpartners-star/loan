@@ -1,0 +1,1 @@
+import{j as e,N as s}from"./index-Ci3ElmMn.js";import{C as o}from"./ComingSoon-BIyoJFTQ.js";function r(){return e.jsx(o,{icon:s,title:"Tickets",description:"A support desk where companies raise issues and your team resolves them."})}export{r as default};

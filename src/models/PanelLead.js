@@ -12,8 +12,9 @@ const documentSchema = new mongoose.Schema({
 });
 
 const bankApplicationSchema = new mongoose.Schema({
-  bankId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bank', required: true },
-  bankRegistrationId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankRegistration', required: true },
+  bankId: { type: mongoose.Schema.Types.ObjectId, ref: 'Bank', default: null },
+  bankRegistrationId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankRegistration', default: null },
+  policyBankId: { type: mongoose.Schema.Types.ObjectId, ref: 'PolicyBank', default: null },
   bankName: { type: String, required: true, trim: true, maxlength: 120 },
   smRegistrationId: { type: mongoose.Schema.Types.ObjectId, ref: 'SMRegistration', required: true },
   smName: { type: String, trim: true, maxlength: 120, default: '' },

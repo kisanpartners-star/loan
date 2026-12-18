@@ -1,1 +1,0 @@
-import{j as o}from"./index-aDc5YyVr.js";import r from"./SalesLeads-CnKlHXte.js";import"./PageHeader-Dbh256au.js";import"./Card-VGX2j23x.js";import"./Badge-BS0cq1ri.js";import"./bankPortalApi-CjiV4hPn.js";function a(){return o.jsx(r,{title:"Approved Loans",filterStage:"Approved"})}export{a as default};

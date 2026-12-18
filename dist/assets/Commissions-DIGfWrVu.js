@@ -1,0 +1,1 @@
+import{j as o,q as s}from"./index-Ci3ElmMn.js";import{C as i}from"./ComingSoon-BIyoJFTQ.js";function r(){return o.jsx(i,{icon:s,title:"Commissions",description:"Configure commission slabs and track payouts for DSAs and connectors."})}export{r as default};
