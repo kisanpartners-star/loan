@@ -1,0 +1,1 @@
+import{j as t}from"./index-CePNVcME.js";import{S as o}from"./SubmittedApplicationsPage-Bu9-wjjf.js";import"./PageHeader-BPEo--qg.js";import"./submittedApplicationsApi-B11IAMzB.js";function a(){return t.jsx(o,{endpoint:"/connector/applications"})}export{a as default};

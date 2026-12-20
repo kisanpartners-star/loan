@@ -1,1 +1,0 @@
-import{j as t}from"./index-Cveo_thC.js";import{S as i}from"./SubmittedApplicationsPage-DkVlsKZ9.js";import"./PageHeader-92kuSNq6.js";import"./submittedApplicationsApi-rvSggH69.js";function n(){return t.jsx(i,{endpoint:"/admin/applications"})}export{n as default};
