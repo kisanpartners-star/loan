@@ -1,0 +1,1 @@
+import{j as t,N as o}from"./index-CWMqa77U.js";import{C as i}from"./ComingSoon-RSW1FfT0.js";function a(){return t.jsx(i,{icon:o,title:"Support",description:"Raise tickets and talk to the company admin."})}export{a as default};

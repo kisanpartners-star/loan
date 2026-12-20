@@ -1,1 +1,0 @@
-import{j as t}from"./index-CePNVcME.js";import i from"./SalesLeads-DVsxbBJa.js";import"./PageHeader-BPEo--qg.js";import"./Card-BIu10c-B.js";import"./Badge-B5c6pwHM.js";import"./bankPortalApi-DT4deTyd.js";function a(){return t.jsx(i,{title:"Pending Confirmations",filterStage:"Confirmation Requested"})}export{a as default};

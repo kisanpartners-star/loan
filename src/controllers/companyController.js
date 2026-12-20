@@ -17,7 +17,7 @@ const statusFilter = {
 
 exports.list = asyncHandler(async (req, res) => {
   const { page, limit, skip, sort } = paginate(req.query, ['createdAt', 'name', 'email', 'status', 'phone'], 'createdAt');
-  const q = { deletedAt: null, ...dateRange(req.query) };
+  const q = { deletedAt: req.query.deleted ? { $ne: null } : null, ...dateRange(req.query) };
   if (req.query.status && statusFilter[req.query.status]) Object.assign(q, statusFilter[req.query.status]);
   if (req.query.search) {
     const r = new RegExp(escapeRegex(req.query.search), 'i');
@@ -93,4 +93,34 @@ exports.remove = asyncHandler(async (req, res) => {
   await company.save();
   await audit(req, { action: 'DELETE', entity: 'company', entityId: company._id, meta: { name: company.name }, companyId: company._id });
   res.json({ success: true, message: 'Company deleted' });
+});
+
+exports.restore = asyncHandler(async (req, res) => {
+  const company = await Company.findOneAndUpdate(
+    { _id: req.params.id, deletedAt: { $ne: null } },
+    { $set: { deletedAt: null, enabled: true } },
+    { new: true },
+  );
+  if (!company) throw new ApiError(404, 'Soft-deleted company not found');
+  await audit(req, {
+    action: 'RESTORE',
+    entity: 'company',
+    entityId: company._id,
+    meta: { name: company.name, enabled: true },
+    companyId: company._id,
+  });
+  res.json({ success: true, message: 'Company restored and enabled', data: company });
+});
+
+exports.hardRemove = asyncHandler(async (req, res) => {
+  const company = await Company.findOneAndDelete({ _id: req.params.id, deletedAt: { $ne: null } });
+  if (!company) throw new ApiError(404, 'Soft-deleted company not found');
+  await audit(req, {
+    action: 'PERMANENT_DELETE',
+    entity: 'company',
+    entityId: company._id,
+    meta: { name: company.name, email: company.email },
+    companyId: company._id,
+  });
+  res.json({ success: true, message: 'Company permanently deleted' });
 });

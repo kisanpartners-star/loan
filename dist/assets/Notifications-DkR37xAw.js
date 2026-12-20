@@ -1,1 +1,0 @@
-import{j as o,H as i}from"./index-CePNVcME.js";import{C as t}from"./ComingSoon-bXy-F57x.js";function s(){return o.jsx(t,{icon:i,title:"Notifications",description:"Task reminders and updates from your bank."})}export{s as default};
