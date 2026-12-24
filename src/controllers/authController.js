@@ -14,13 +14,39 @@ const { comparePassword, hashPassword } = require('../utils/password');
 const { hash, signAccess, signRefresh, setAuthCookies, clearAuthCookies } = require('../utils/tokens');
 const { audit } = require('../utils/audit');
 const { companyBlockReason, userBlockReason, parentBlockReason } = require('../services/accessService');
-const { sendMail } = require('../services/mailService');
+const { sendPasswordOtp } = require('../services/mailService');
 const GLOBAL_ROLES = ['boss', 'bankPortal', 'salesManager'];
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
+const OTP_TTL_MINUTES = 10;
+const OTP_RESEND_SECONDS = 60;
 const safeUser = (u) => ({ id: u._id, role: u.role, name: u.name, email: u.email, loginId: u.loginId, phone: u.phone, companyId: u.companyId, status: u.status, mustChangePassword: u.mustChangePassword, lastLoginAt: u.lastLoginAt });
 const safeCompany = (c) => c && ({ id: c._id, name: c.name, slug: c.slug, brandName: c.brandName, brandTagline: c.brandTagline, logoUrl: c.logoUrl });
+const otpHash = (userId, otp) => crypto.createHmac('sha256', env.refreshSecret).update(`${userId}:${otp}`).digest('hex');
+
+function resetUserFilter(role, company, companySlug, email) {
+  return {
+    role,
+    ...(company ? { companyId: company._id } : companySlug ? { companyId: null } : ['admin', 'dsa'].includes(role) ? {} : { companyId: null }),
+    email,
+    deletedAt: null,
+  };
+}
+
+async function findResetUser(role, company, companySlug, email) {
+  const user = await User.findOne(resetUserFilter(role, company, companySlug, email))
+    .select('+resetOtpHash +resetOtpExpires');
+  if (user || role !== 'bankPortal') return user;
+  const bankProfiles = await Bank.find({ email, registrationId: { $ne: null }, deletedAt: null }).select('userId').lean();
+  const users = await User.find({
+    _id: { $in: bankProfiles.map((profile) => profile.userId) },
+    role: 'bank',
+    email,
+    deletedAt: null,
+  }).select('+resetOtpHash +resetOtpExpires');
+  return users.length === 1 ? users[0] : null;
+}
 
 async function issueSession(req, res, user) {
   const access = signAccess(user);
@@ -195,25 +221,85 @@ exports.changePassword = asyncHandler(async (req, res) => {
 
 exports.forgotPassword = asyncHandler(async (req, res) => {
   const { role, companySlug, email } = req.body;
-  const generic = { success: true, message: 'If the account exists, a reset link has been sent to the email.' };
+  const generic = { success: true, message: 'If the account exists, a verification code has been sent to the email. It is valid for 10 minutes.' };
   let company = null;
   if (!GLOBAL_ROLES.includes(role) && companySlug) { company = await Company.findOne({ slug: companySlug, deletedAt: null }); if (!company) return res.json(generic); }
-  const user = await User.findOne({
-    role,
-    ...(company ? { companyId: company._id } : companySlug ? { companyId: null } : ['admin', 'dsa'].includes(role) ? {} : { companyId: null }),
-    email,
-    deletedAt: null,
-  });
+  const user = await findResetUser(role, company, companySlug, email);
   if (!user) return res.json(generic);
   if (!company && user.companyId) company = await Company.findById(user.companyId);
-  const raw = crypto.randomBytes(32).toString('hex');
-  user.resetTokenHash = hash(raw);
-  user.resetTokenExpires = new Date(Date.now() + 30 * 60000);
+  if (user.resetOtpSentAt && Date.now() - user.resetOtpSentAt.getTime() < OTP_RESEND_SECONDS * 1000) return res.json(generic);
+  const otp = String(crypto.randomInt(100000, 1000000));
+  user.resetOtpHash = otpHash(user._id, otp);
+  user.resetOtpExpires = new Date(Date.now() + OTP_TTL_MINUTES * 60000);
+  user.resetOtpAttempts = 0;
+  user.resetOtpSentAt = new Date();
   await user.save();
-  const prefix = role === 'boss' ? `/${env.bossPanelPath}` : role === 'bankPortal' ? '/bank-portal' : role === 'salesManager' ? '/sales-manager' : companySlug ? `/${company.slug}/${role}` : `/${role}`;
-  await sendMail({ to: user.email, subject: 'Reset your Banks Zone password', text: `Use this link within 30 minutes:\n${env.clientUrls[0]}${prefix}/reset-password?token=${raw}` });
+  const setting = await Setting.findOne({ key: 'boss' });
+  const brand = {
+    name: company ? company.brandName || company.name : setting?.mainHeading || 'Banks Zone',
+    tagline: company?.brandTagline || '',
+    logoUrl: company?.logoUrl || setting?.logoUrl || '',
+    provider: setting?.logoText || 'Today Technologies Pvt Ltd',
+    phone: company?.phone || env.mailContact.phone,
+    email: company?.email || env.mailContact.email,
+    address: company?.address || env.mailContact.address,
+    baseUrl: env.clientUrls[0],
+  };
+  try {
+    await sendPasswordOtp({ to: user.email, otp, brand });
+  } catch (error) {
+    user.resetOtpHash = undefined;
+    user.resetOtpExpires = undefined;
+    user.resetOtpAttempts = 0;
+    user.resetOtpSentAt = undefined;
+    await user.save();
+    throw error;
+  }
   await audit(req, { action: 'PASSWORD_RESET_REQUEST', entity: 'user', entityId: user._id, user });
   res.json(generic);
+});
+
+exports.resetPasswordWithOtp = asyncHandler(async (req, res) => {
+  const { role, companySlug, email, otp, password } = req.body;
+  let company = null;
+  if (!GLOBAL_ROLES.includes(role) && companySlug) {
+    company = await Company.findOne({ slug: companySlug, deletedAt: null });
+    if (!company) throw new ApiError(400, 'The code is invalid or has expired. Request a new code.');
+  }
+  const user = await findResetUser(role, company, companySlug, email);
+  if (!user || !user.resetOtpHash) throw new ApiError(400, 'The code is invalid or has expired. Request a new code.');
+  if (user.resetOtpAttempts >= MAX_ATTEMPTS) {
+    user.resetOtpHash = undefined;
+    user.resetOtpExpires = undefined;
+    user.resetOtpAttempts = 0;
+    await user.save();
+    throw new ApiError(400, 'Too many incorrect codes. Request a new code.');
+  }
+  if (!user.resetOtpExpires || user.resetOtpExpires <= new Date() || user.resetOtpHash !== otpHash(user._id, otp)) {
+    user.resetOtpAttempts += 1;
+    if (user.resetOtpAttempts >= MAX_ATTEMPTS || (user.resetOtpExpires && user.resetOtpExpires <= new Date())) {
+      user.resetOtpHash = undefined;
+      user.resetOtpExpires = undefined;
+      user.resetOtpAttempts = 0;
+    }
+    await user.save();
+    throw new ApiError(400, 'The code is invalid or has expired. Request a new code.');
+  }
+  user.passwordHash = await hashPassword(password);
+  user.passwordChangedAt = new Date();
+  user.mustChangePassword = false;
+  user.resetOtpHash = undefined;
+  user.resetOtpExpires = undefined;
+  user.resetOtpAttempts = 0;
+  user.resetOtpSentAt = undefined;
+  user.resetTokenHash = undefined;
+  user.resetTokenExpires = undefined;
+  user.refreshTokens = [];
+  user.failedAttempts = 0;
+  user.lockUntil = null;
+  await user.save();
+  await audit(req, { action: 'PASSWORD_RESET', entity: 'user', entityId: user._id, user });
+  res.json({ success: true, message: 'Password reset. You can sign in now.' });
 });
 
 exports.resetPassword = asyncHandler(async (req, res) => {
@@ -223,6 +309,7 @@ exports.resetPassword = asyncHandler(async (req, res) => {
   user.passwordChangedAt = new Date();
   user.mustChangePassword = false;
   user.resetTokenHash = undefined; user.resetTokenExpires = undefined;
+  user.resetOtpHash = undefined; user.resetOtpExpires = undefined; user.resetOtpAttempts = 0; user.resetOtpSentAt = undefined;
   user.refreshTokens = []; user.failedAttempts = 0; user.lockUntil = null;
   await user.save();
   await audit(req, { action: 'PASSWORD_RESET', entity: 'user', entityId: user._id, user });

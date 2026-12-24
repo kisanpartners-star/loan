@@ -1,1 +1,0 @@
-import{j as r}from"./index-CWMqa77U.js";import{P as o}from"./ProfileView-Dr0yJkVP.js";import"./PageHeader-BSqCH0z1.js";import"./Card-BS8bdYlg.js";import"./Badge-t9Ucxe4P.js";import"./useAsync-DNQsf2at.js";import"./commonApi-DQGOc7vz.js";function a(){return r.jsx(o,{})}export{a as default};

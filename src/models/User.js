@@ -20,6 +20,10 @@ const userSchema = new mongoose.Schema({
   refreshTokens: { type: [{ hash: String, expiresAt: Date }], select: false, default: [] },
   resetTokenHash: { type: String, select: false },
   resetTokenExpires: { type: Date, select: false },
+  resetOtpHash: { type: String, select: false },
+  resetOtpExpires: { type: Date, select: false },
+  resetOtpAttempts: { type: Number, default: 0 },
+  resetOtpSentAt: Date,
   deletedAt: { type: Date, default: null, index: true },
 }, { timestamps: true });
 // uniqueness is per company + role so tenants never collide

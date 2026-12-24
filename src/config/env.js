@@ -20,4 +20,9 @@ module.exports = {
   boss: { name: process.env.BOSS_NAME, email: process.env.BOSS_EMAIL, password: process.env.BOSS_PASSWORD },
   smtp: { host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587, user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   mailFrom: process.env.MAIL_FROM || 'no-reply@bankszone.com',
+  mailContact: {
+    phone: process.env.MAIL_CONTACT_PHONE || '',
+    email: process.env.MAIL_CONTACT_EMAIL || process.env.BOSS_EMAIL || process.env.MAIL_FROM || '',
+    address: process.env.MAIL_CONTACT_ADDRESS || '',
+  },
 };

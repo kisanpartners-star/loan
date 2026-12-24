@@ -10,6 +10,7 @@ router.post('/refresh', c.refresh);
 router.post('/logout', c.logout);
 router.post('/forgot-password', resetLimiter, validate(v.forgot), c.forgotPassword);
 router.post('/reset-password', resetLimiter, validate(v.reset), c.resetPassword);
+router.post('/verify-reset-otp', resetLimiter, validate(v.resetOtp), c.resetPasswordWithOtp);
 router.get('/me', protect, c.me);
 router.post('/change-password', protect, validate(v.changePassword), c.changePassword);
 module.exports = router;

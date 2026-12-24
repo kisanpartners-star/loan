@@ -1,0 +1,1 @@
+import{j as o,H as i}from"./index-Bt1F3tMy.js";import{C as t}from"./ComingSoon-BmUB8rwC.js";function s(){return o.jsx(t,{icon:i,title:"Notifications",description:"Updates from banks and your company admin."})}export{s as default};

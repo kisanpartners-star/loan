@@ -1,1 +1,0 @@
-import{j as o,N as t}from"./index-CWMqa77U.js";import{C as r}from"./ComingSoon-RSW1FfT0.js";function p(){return o.jsx(r,{icon:t,title:"Support",description:"Get help from your bank administrator."})}export{p as default};

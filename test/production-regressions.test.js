@@ -12,6 +12,7 @@ const app = require('../src/app');
 const { normalizeIpPort } = require('../src/middleware/rateLimit');
 const CustomerLead = require('../src/models/CustomerLead');
 const smRegistrationValidator = require('../src/validators/smRegistrationValidator');
+const authValidator = require('../src/validators/authValidator');
 
 test('allows incomplete SM details in drafts but requires an RM title for Other roles', () => {
   const draft = smRegistrationValidator.save.validate({
@@ -45,6 +46,20 @@ test('allows an incomplete customer lead to be saved as a draft', () => {
 
 test('normalizes a valid forwarded IPv4 address with a port', () => {
   assert.equal(normalizeIpPort('173.252.83.12:47834'), '173.252.83.12');
+});
+
+test('validates panel-scoped OTP password resets and rejects malformed codes', () => {
+  const reset = {
+    role: 'connector',
+    companySlug: 'north-bank',
+    email: 'person@example.com',
+    otp: '123456',
+    password: 'StrongPass1!',
+    confirmPassword: 'StrongPass1!',
+  };
+  assert.equal(authValidator.resetOtp.validate(reset).error, undefined);
+  assert.match(authValidator.resetOtp.validate({ ...reset, otp: '12ab56' }).error.message, /6-digit code/);
+  assert.match(authValidator.resetOtp.validate({ ...reset, confirmPassword: 'DifferentPass1!' }).error.message, /Passwords do not match/);
 });
 
 test('preserves valid IP addresses and rejects malformed port-bearing addresses', () => {

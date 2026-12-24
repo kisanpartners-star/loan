@@ -29,3 +29,14 @@ exports.reset = Joi.object({
   password,
   confirmPassword: Joi.any().valid(Joi.ref('password')).required().messages({ 'any.only': 'Passwords do not match' }),
 });
+exports.resetOtp = Joi.object({
+  role: Joi.string().valid(...roles).required(),
+  companySlug: Joi.when('role', {
+    is: Joi.valid(...globalRoles), then: Joi.forbidden(),
+    otherwise: Joi.when('role', { is: Joi.valid(...noSlugRoles), then: Joi.string().trim().lowercase().max(80).optional(), otherwise: Joi.string().trim().lowercase().max(80).required() }),
+  }),
+  email: Joi.string().email().lowercase().required(),
+  otp: Joi.string().pattern(/^[0-9]{6}$/).required().messages({ 'string.pattern.base': 'Enter the 6-digit code from your email' }),
+  password,
+  confirmPassword: Joi.any().valid(Joi.ref('password')).required().messages({ 'any.only': 'Passwords do not match' }),
+});
