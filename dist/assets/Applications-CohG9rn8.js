@@ -1,0 +1,1 @@
+import{j as t}from"./index-Dinvzq6w.js";import{S as o}from"./SubmittedApplicationsPage-Q2j21RLt.js";import"./PageHeader-BRjYF5LF.js";import"./submittedApplicationsApi-CkixOFgT.js";function a(){return t.jsx(o,{endpoint:"/employee/applications",title:"Assigned Applications",subtitle:"Connector loan applications routed to you by the bank."})}export{a as default};

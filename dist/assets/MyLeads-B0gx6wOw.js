@@ -1,0 +1,1 @@
+import{j as t}from"./index-Dinvzq6w.js";import r from"./SalesLeads-DR-O2g3P.js";import"./PageHeader-BRjYF5LF.js";import"./Card-DDw_vRTf.js";import"./Badge-CsO4zn6M.js";import"./bankPortalApi-drcE4JfY.js";function a(){return t.jsx(r,{title:"My Leads"})}export{a as default};

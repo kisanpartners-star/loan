@@ -1,1 +1,0 @@
-import{j as o}from"./index-By_yiHG6.js";import{P as r}from"./PanelLeadsPage-PZhFUrbp.js";import"./DataTable-BPaD_7HW.js";import"./useDebounce-BAN2IDH-.js";import"./Pagination-CtTvHqmY.js";import"./EmptyState-C8xcb_MC.js";import"./PageHeader-CSy2uzUF.js";import"./Badge-Cz7XcMfQ.js";function f(){return o.jsx(r,{role:"employee"})}export{f as default};
