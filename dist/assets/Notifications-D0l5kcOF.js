@@ -1,1 +1,0 @@
-import{j as i,H as o}from"./index-Bt1F3tMy.js";import{C as n}from"./ComingSoon-BmUB8rwC.js";function e(){return i.jsx(n,{icon:o,title:"Notifications",description:"Send and manage in-app notifications for every panel."})}export{e as default};

@@ -18,7 +18,12 @@ module.exports = {
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   bossPanelPath: process.env.BOSS_PANEL_PATH || 'boss-secret-panel',
   boss: { name: process.env.BOSS_NAME, email: process.env.BOSS_EMAIL, password: process.env.BOSS_PASSWORD },
-  smtp: { host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587, user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  smtp: {
+    host: process.env.SMTP_HOST || (process.env.SMTP_USER?.toLowerCase().endsWith('@gmail.com') ? 'smtp.gmail.com' : undefined),
+    port: Number(process.env.SMTP_PORT) || 587,
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+  },
   mailFrom: process.env.MAIL_FROM || 'no-reply@bankszone.com',
   mailContact: {
     phone: process.env.MAIL_CONTACT_PHONE || '',

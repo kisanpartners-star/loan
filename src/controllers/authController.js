@@ -243,6 +243,7 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
     phone: company?.phone || env.mailContact.phone,
     email: company?.email || env.mailContact.email,
     address: company?.address || env.mailContact.address,
+    location: company ? [company.district, company.state].filter(Boolean).join(', ') : '',
     baseUrl: env.clientUrls[0],
   };
   try {
