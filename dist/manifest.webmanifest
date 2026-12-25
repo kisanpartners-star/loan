@@ -1,0 +1,17 @@
+{
+  "name": "WayToLoans",
+  "short_name": "WayToLoans",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a3d91",
+  "icons": [
+    {
+      "src": "/push-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

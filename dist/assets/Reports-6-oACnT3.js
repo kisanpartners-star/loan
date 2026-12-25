@@ -1,0 +1,1 @@
+import{j as r,J as o}from"./index-DMc0qA9x.js";import{C as t}from"./ComingSoon-DCKsCDaY.js";function i(){return r.jsx(t,{icon:o,title:"Reports",description:"Referral and conversion reports."})}export{i as default};

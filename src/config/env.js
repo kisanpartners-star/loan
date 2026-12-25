@@ -30,4 +30,9 @@ module.exports = {
     email: process.env.MAIL_CONTACT_EMAIL || process.env.BOSS_EMAIL || process.env.MAIL_FROM || '',
     address: process.env.MAIL_CONTACT_ADDRESS || '',
   },
+  webPush: {
+    publicKey: process.env.VAPID_PUBLIC_KEY || '',
+    privateKey: process.env.VAPID_PRIVATE_KEY || '',
+    subject: process.env.VAPID_SUBJECT || '',
+  },
 };

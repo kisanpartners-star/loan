@@ -1,1 +1,0 @@
-import{j as o}from"./index-Dinvzq6w.js";import{C as r}from"./CustomerLeadsPage-B2IW4sh-.js";import"./Badge-CsO4zn6M.js";import"./PageHeader-BRjYF5LF.js";import"./Tabs-CmFgtyxk.js";import"./RightDrawer-Dri84X68.js";import"./useDebounce-BUoEvkMJ.js";function n(){return o.jsx(r,{})}export{n as default};

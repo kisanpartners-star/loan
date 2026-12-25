@@ -9,6 +9,7 @@ router.get('/health', (req, res) => {
 });
 router.use('/auth', require('./authRoutes'));
 router.use('/public', require('./publicRoutes'));
+router.use('/public-push', require('./publicPushRoutes'));
 router.use('/public-loans', require('./publicLoanRoutes'));
 router.use('/panel-leads', require('./panelLeadRoutes'));
 router.use('/customer-leads', require('./customerLeadRoutes'));

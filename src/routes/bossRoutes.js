@@ -19,4 +19,5 @@ router.use('/policy-banks', require('./policyBankRoutes'));
 router.use('/policies', require('./policyRoutes'));
 router.use('/settings', require('./settingRoutes'));
 router.use('/audit-logs', require('./auditRoutes'));
+router.use('/public-notifications', require('./bossPublicNotificationsRoutes'));
 module.exports = router;

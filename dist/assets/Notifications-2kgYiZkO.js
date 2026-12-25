@@ -1,0 +1,1 @@
+import{j as o,H as i}from"./index-DMc0qA9x.js";import{C as t}from"./ComingSoon-DCKsCDaY.js";function n(){return o.jsx(t,{icon:i,title:"Notifications",description:"Alerts about applications, approvals and policy changes."})}export{n as default};
