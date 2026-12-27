@@ -1,1 +1,0 @@
-import{j as o,aL as n}from"./index-DyZaPdPW.js";import{C as s}from"./ComingSoon-DrERLyVb.js";function i(){return o.jsx(s,{icon:n,title:"Post Ads",description:"Publish announcements and promotions to company panels and landing pages."})}export{i as default};
