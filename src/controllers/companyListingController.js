@@ -8,8 +8,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const paginate = require('../utils/pagination');
 const dateRange = require('../utils/dateRange');
 const escapeRegex = require('../utils/escapeRegex');
-const matchCompanyName = require('../utils/companyNameMatch');
-const { normalize, similarity } = require('../utils/companyNameMatch');
+const { normalize, isExactCompanyNameMatch } = require('../utils/companyNameMatch');
 const { importCompanyWorkbook } = require('../services/companyListingExcelImport');
 const { audit } = require('../utils/audit');
 
@@ -86,19 +85,6 @@ exports.get = asyncHandler(async (req, res) => {
 
 const ensureBank = async (bankId) => {
   if (!await PolicyBank.exists({ _id: bankId, deletedAt: null })) throw new ApiError(422, 'Select an available bank');
-};
-
-const prefixVariants = (value) => {
-  const prefix = normalize(value).slice(0, 4);
-  const variants = new Set([prefix]);
-  const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  for (let index = 0; index < prefix.length; index += 1) {
-    variants.add(prefix.slice(0, index) + prefix.slice(index + 1));
-    for (const character of alphabet) {
-      variants.add(prefix.slice(0, index) + character + prefix.slice(index + 1));
-    }
-  }
-  return [...variants].filter(Boolean);
 };
 
 const removeTempFile = async (filePath) => {
@@ -212,60 +198,38 @@ exports.remove = asyncHandler(async (req, res) => {
 exports.searchPublic = asyncHandler(async (req, res) => {
   const query = req.query.name.trim();
   const listings = await BankCompanyListing.find({ deletedAt: null, status: 'published' })
-    .select('bankId companyEntries activeImportId')
+    .select('bankId activeImportId')
     .populate('bankId', 'bankName')
     .lean();
-  const bestByBank = new Map();
-  for (const listing of listings) {
-    if (!listing.bankId) continue;
-    const match = matchCompanyName(query, listing.companyEntries);
-    if (!match) continue;
-    const current = bestByBank.get(String(listing.bankId._id));
-    if (!current || match.score > current.score) {
-      bestByBank.set(String(listing.bankId._id), {
-        bankName: listing.bankId.bankName,
-        companyName: match.companyName,
-        category: match.category,
-        score: match.score,
-      });
-    }
-  }
-  const importIds = listings.map((listing) => listing.activeImportId).filter(Boolean);
-  if (importIds.length) {
-    const normalizedQuery = normalize(query);
-    const exact = await BankCompanyListingEntry.find({ importId: { $in: importIds }, normalizedName: normalizedQuery })
-      .select('companyName category normalizedName listingId')
-      .limit(2000)
-      .lean();
-    const candidates = await BankCompanyListingEntry.find({
+  const listingByImportId = new Map(
+    listings
+      .filter((listing) => listing.activeImportId && listing.bankId)
+      .map((listing) => [String(listing.activeImportId), listing]),
+  );
+  const importIds = [...listingByImportId.values()].map((listing) => listing.activeImportId);
+  const matches = importIds.length
+    ? await BankCompanyListingEntry.find({
       importId: { $in: importIds },
-      searchPrefixes: { $in: prefixVariants(query) },
+      companyName: query,
     })
-      .select('companyName category normalizedName listingId')
-      .limit(5000)
-      .maxTimeMS(15000)
-      .lean();
-    const listingById = new Map(listings.map((listing) => [String(listing._id), listing]));
-    const seenRows = new Set();
-    for (const entry of [...exact, ...candidates]) {
-      if (seenRows.has(String(entry._id))) continue;
-      seenRows.add(String(entry._id));
-      const listing = listingById.get(String(entry.listingId));
-      if (!listing?.bankId) continue;
-      const score = similarity(query, entry.companyName);
-      if (score < 0.75) continue;
-      const key = String(listing.bankId._id);
-      const current = bestByBank.get(key);
-      if (!current || score > current.score) {
-        bestByBank.set(key, {
-          bankName: listing.bankId.bankName,
-          companyName: entry.companyName,
-          category: entry.category,
-          score,
-        });
-      }
-    }
+      .collation({ locale: 'en', strength: 2 })
+      .select('companyName category importId')
+      .lean()
+    : [];
+  const bestByBank = new Map();
+  for (const entry of matches) {
+    if (!isExactCompanyNameMatch(query, entry.companyName)) continue;
+    const listing = listingByImportId.get(String(entry.importId));
+    if (!listing?.bankId) continue;
+    const key = String(listing.bankId._id);
+    if (bestByBank.has(key)) continue;
+    bestByBank.set(key, {
+      bankName: listing.bankId.bankName,
+      companyName: entry.companyName,
+      category: entry.category,
+      score: 1,
+    });
   }
-  const results = [...bestByBank.values()].sort((left, right) => right.score - left.score);
+  const results = [...bestByBank.values()].sort((left, right) => left.bankName.localeCompare(right.bankName));
   res.json({ success: true, data: { results } });
 });

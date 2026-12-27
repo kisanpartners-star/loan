@@ -1,0 +1,1 @@
+import{j as o,H as i}from"./index-C2EAymcS.js";import{C as t}from"./ComingSoon-QBuyxnaN.js";function s(){return o.jsx(t,{icon:i,title:"Notifications",description:"Task reminders and updates from your bank."})}export{s as default};

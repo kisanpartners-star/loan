@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const filterByEligibility = require('../src/utils/bankPolicyEligibility');
 const matchCompanyName = require('../src/utils/companyNameMatch');
+const { isExactCompanyNameMatch } = require('../src/utils/companyNameMatch');
 
 test('only returns bank registrations scoring at least 20 percent', () => {
   const registrations = [{ _id: 'bank-19' }, { _id: 'bank-20' }, { _id: 'bank-80' }];
@@ -32,4 +33,11 @@ test('does not match unrelated company names', () => {
   assert.equal(matchCompanyName('Northstar Foods', [
     { companyName: 'Acme Technologies', category: 'A' },
   ]), null);
+});
+
+test('public company lookup requires a full exact name but ignores capitalization', () => {
+  assert.equal(isExactCompanyNameMatch('ACME Technologies', 'Acme Technologies'), true);
+  assert.equal(isExactCompanyNameMatch(' tech ', 'Acme Technologies'), false);
+  assert.equal(isExactCompanyNameMatch('Acme Technolgies', 'Acme Technologies'), false);
+  assert.equal(isExactCompanyNameMatch('Acme Technologies Ltd', 'Acme Technologies'), false);
 });

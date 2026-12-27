@@ -10,6 +10,7 @@ const schema = new mongoose.Schema({
 }, { timestamps: false });
 
 schema.index({ importId: 1, normalizedName: 1 });
+schema.index({ importId: 1, companyName: 1 }, { collation: { locale: 'en', strength: 2 } });
 schema.index({ importId: 1, searchPrefixes: 1 });
 schema.index({ listingId: 1, importId: 1 });
 

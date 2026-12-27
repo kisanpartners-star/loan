@@ -1,1 +1,0 @@
-import{j as r}from"./index-CH-PkOVF.js";import{C as o}from"./ChangePasswordForm-BQYtBg-1.js";import"./PageHeader-DV10tHLV.js";import"./Card-KlOnfg1g.js";function e(){return r.jsx(o,{})}export{e as default};

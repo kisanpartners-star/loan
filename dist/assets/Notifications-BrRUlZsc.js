@@ -1,1 +1,0 @@
-import{j as o,H as i}from"./index-CH-PkOVF.js";import{C as t}from"./ComingSoon-BSH1XTBA.js";function s(){return o.jsx(t,{icon:i,title:"Notifications",description:"Task reminders and updates from your bank."})}export{s as default};

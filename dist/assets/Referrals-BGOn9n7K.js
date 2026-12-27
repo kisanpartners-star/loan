@@ -1,0 +1,1 @@
+import{j as r,aR as e}from"./index-C2EAymcS.js";import{C as o}from"./ComingSoon-QBuyxnaN.js";function i(){return r.jsx(o,{icon:e,title:"Referrals",description:"Your referral network and its performance."})}export{i as default};

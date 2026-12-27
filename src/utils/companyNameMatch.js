@@ -26,6 +26,9 @@ const similarity = (left, right) => {
   return 1 - previous[b.length] / Math.max(a.length, b.length);
 };
 
+const isExactCompanyNameMatch = (left, right) =>
+  String(left || '').trim().toLowerCase() === String(right || '').trim().toLowerCase();
+
 module.exports = function matchCompanyName(companyName, categories, threshold = 0.75) {
   let best = null;
   for (const row of categories || []) {
@@ -39,3 +42,4 @@ module.exports = function matchCompanyName(companyName, categories, threshold = 
 
 module.exports.similarity = similarity;
 module.exports.normalize = normalize;
+module.exports.isExactCompanyNameMatch = isExactCompanyNameMatch;
