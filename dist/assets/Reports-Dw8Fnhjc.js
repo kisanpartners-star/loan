@@ -1,1 +1,0 @@
-import{j as o,J as r}from"./index-V6wAbFvt.js";import{C as e}from"./ComingSoon-D21SZ57t.js";function n(){return o.jsx(e,{icon:r,title:"Reports",description:"Downloadable performance, pipeline and disbursement reports."})}export{n as default};

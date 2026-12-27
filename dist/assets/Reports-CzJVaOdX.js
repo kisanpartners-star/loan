@@ -1,1 +1,0 @@
-import{j as o,J as t}from"./index-V6wAbFvt.js";import{C as r}from"./ComingSoon-D21SZ57t.js";function e(){return o.jsx(r,{icon:t,title:"Reports",description:"Business reports by bank and loan type."})}export{e as default};

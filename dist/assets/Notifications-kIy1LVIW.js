@@ -1,1 +1,0 @@
-import{j as n,H as o}from"./index-V6wAbFvt.js";import{C as t}from"./ComingSoon-D21SZ57t.js";function a(){return n.jsx(t,{icon:o,title:"Notifications",description:"Send announcements and alerts to banks, DSAs and connectors."})}export{a as default};
