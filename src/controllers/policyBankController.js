@@ -1,6 +1,7 @@
 const PolicyBank = require('../models/PolicyBank');
 const PolicyBankCounter = require('../models/PolicyBankCounter');
 const Policy = require('../models/Policy');
+const BankCompanyListing = require('../models/BankCompanyListing');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { audit } = require('../utils/audit');
@@ -57,8 +58,11 @@ exports.update = asyncHandler(async (req, res) => {
 
 exports.remove = asyncHandler(async (req, res) => {
   const bank = await find(req.params.id);
-  const policyCount = await Policy.countDocuments({ bankId: bank._id, deletedAt: null });
-  if (policyCount) throw new ApiError(409, 'This bank is assigned to policies. Change those policies to another bank before deleting it.');
+  const [policyCount, listingCount] = await Promise.all([
+    Policy.countDocuments({ bankId: bank._id, deletedAt: null }),
+    BankCompanyListing.countDocuments({ bankId: bank._id, deletedAt: null }),
+  ]);
+  if (policyCount || listingCount) throw new ApiError(409, 'This bank is assigned to policies or company listings. Change those records to another bank before deleting it.');
   bank.deletedAt = new Date();
   await bank.save();
   await audit(req, { action: 'DELETE', entity: 'policy_bank', entityId: bank._id, meta: { bankName: bank.bankName, code: bank.code } });

@@ -1,7 +1,11 @@
 const router = require('express').Router();
 const c = require('../controllers/publicController');
 const policy = require('../controllers/policyController');
+const companyListing = require('../controllers/companyListingController');
+const companyListingValidator = require('../validators/companyListingValidator');
+const { validate } = require('../middleware/validate');
 router.get('/branding', c.boss);
 router.get('/company/:slug', c.company);
+router.get('/company-listings/search', validate(companyListingValidator.search, 'query'), companyListing.searchPublic);
 router.get('/policies', policy.publicList);
 module.exports = router;

@@ -1,0 +1,1 @@
+import{j as o,q as i}from"./index-DYX2Z7NL.js";import{C as s}from"./ComingSoon-D63FziOQ.js";function t(){return o.jsx(s,{icon:i,title:"Commissions",description:"Referral earnings and payout history."})}export{t as default};

@@ -1,0 +1,1 @@
+import{j as o,aM as s}from"./index-DYX2Z7NL.js";import{C as i}from"./ComingSoon-D63FziOQ.js";function e(){return o.jsx(i,{icon:s,title:"Testimonials",description:"Collect and showcase customer testimonials on company landing pages."})}export{e as default};

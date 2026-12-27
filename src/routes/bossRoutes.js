@@ -11,6 +11,7 @@ router.use('/dsa-applications', require('./dsaApplicationRoutes'));
 router.use('/dsa-leads', require('./bossDsaLeadRoutes'));
 router.use('/public-loans', require('./bossPublicLoanRoutes'));
 router.use('/companies', require('./companyRoutes'));
+router.use('/company-listings', require('./companyListingRoutes'));
 router.use('/employees', require('./bossEmployeeRoutes'));
 router.use('/sm-registrations', require('./bossSMRegistrationRoutes'));
 router.use('/bank-registrations', require('./bossBankRegistrationRoutes'));

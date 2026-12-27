@@ -1,0 +1,1 @@
+import{j as i,H as o}from"./index-DYX2Z7NL.js";import{C as n}from"./ComingSoon-D63FziOQ.js";function e(){return i.jsx(n,{icon:o,title:"Notifications",description:"Send and manage in-app notifications for every panel."})}export{e as default};
