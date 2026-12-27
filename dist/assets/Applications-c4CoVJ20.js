@@ -1,1 +1,0 @@
-import{j as t}from"./index-BrPThTbt.js";import{S as i}from"./SubmittedApplicationsPage-BzDo2ApB.js";import"./PageHeader-BAJtmTkq.js";import"./submittedApplicationsApi-BxKScw_d.js";function r(){return t.jsx(i,{endpoint:"/bank/applications"})}export{r as default};
