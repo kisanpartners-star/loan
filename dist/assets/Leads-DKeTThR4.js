@@ -1,0 +1,1 @@
+import{j as r}from"./index-NxzuJfVU.js";import{P as o}from"./PanelLeadsPage-C4fzGGD7.js";import"./DataTable-Bpv1dih-.js";import"./useDebounce-DUIQbwE9.js";import"./Pagination-ipYdMtri.js";import"./EmptyState-CcmBHBeU.js";import"./PageHeader-BXxNICbA.js";import"./Badge-BMvItWq7.js";function d(){return r.jsx(o,{role:"dsa"})}export{d as default};

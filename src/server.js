@@ -29,6 +29,7 @@ let shuttingDown = false;
 const server = app.listen(PORT, () => {
   console.log(`HTTP server listening on port ${PORT}`);
 });
+server.requestTimeout = 30 * 60 * 1000;
 
 server.on('error', (error) => {
   logError('HTTP server failed to start', error);

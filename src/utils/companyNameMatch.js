@@ -38,3 +38,4 @@ module.exports = function matchCompanyName(companyName, categories, threshold = 
 };
 
 module.exports.similarity = similarity;
+module.exports.normalize = normalize;
